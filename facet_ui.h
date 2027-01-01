@@ -75,7 +75,9 @@ inline vector<Box> hit;
 inline lv_obj_t *root=nullptr,*content=nullptr,*overlay=nullptr,*forecast_list=nullptr,*forecast_scrollbar=nullptr;
 inline int forecast_scroll_max=0,forecast_drag_origin=0,hour_selected=-1;
 inline int alert_scroll_max=0,alert_drag_origin=0,alert_scroll_height=224;
-inline lv_obj_t *alert_stack=nullptr,*alert_scrollbar=nullptr,*home_clock=nullptr;
+inline lv_obj_t *alert_stack=nullptr,*alert_scrollbar=nullptr,*home_clock=nullptr,*notice_list_stack=nullptr,*notice_list_scrollbar=nullptr;
+inline int notice_list_max=0,notice_list_drag_origin=0,notice_list_saved_scroll=0;
+inline bool notice_list_drag=false;
 inline bool alert_drag=false;
 inline bool forecast_drag=false;
 inline lv_point_precise_t chart_segments[96][2]{};
@@ -126,7 +128,9 @@ inline std::function<void(int)> notice_volume_fn;
 inline std::function<void(string,string)> notice_read_fn;
 inline facet_notice::ReadRequest notice_read;
 inline string notice_parent="home";
-inline vector<string> notices;
+inline vector<facet_notice::Item> notices;
+inline facet_notice::Item notice_selected;
+inline uint32_t notice_serial=0,notice_read_item=0;
 inline bool notice_received=false;
 inline Send send_fn;
 inline float tone_saved_volume=1.0f;inline bool tone_saved_mute=false;
@@ -213,18 +217,29 @@ inline void icon(lv_obj_t*p,const string&key,int x,int y,int size,uint32_t color
 inline void add_box(int x,int y,int w,int h,lv_obj_t *o,Callback click,Callback hold={},std::function<void(int)> drag={}){hit.push_back({x,y,w,h,o,std::move(click),std::move(hold),std::move(drag)});}
 inline void go(const string&s,int num=0){screen=s;page=num;scroll=0;dirty=true;}
 inline void receive_notice(string message){
- // 500 UTF-8 code points, maximum four bytes per code point. Do not truncate mid-character.
+ // 500 UTF-8 code points, maximum four bytes per code point. Never truncate a
+ // message used for TTS or details; only the list summary is shortened.
  if(message.empty()||message.size()>2000)return;
  size_t points=0;for(unsigned char c:message)if((c&0xc0)!=0x80)++points;
  if(points>500)return;
- if(notices.size()>=20){notices.erase(notices.begin());if(screen=="notice"&&page>0)--page;}
- notices.push_back(std::move(message));notice_received=true;
- if(screen=="home"||screen=="hub"||screen=="notice")dirty=true;
+ if(notices.size()>=20)notices.erase(notices.begin());
+ notices.push_back({++notice_serial,std::move(message)});notice_received=true;
+ if(screen=="notice_list"&&scroll>0)scroll+=facet_notice::ROW_STRIDE;
+ if(screen=="notice"&&notice_list_saved_scroll>0)notice_list_saved_scroll+=facet_notice::ROW_STRIDE;
+ // A new notice never interrupts the current detail or Home.
+ if(screen=="hub"||screen=="notice_list")dirty=true;
 }
-inline void open_notices(){notice_parent=screen;notice_received=false;go("notice",std::max(0,(int)notices.size()-1));}
+inline void open_notices(){notice_parent=screen;notice_received=false;notice_list_saved_scroll=0;go("notice_list");}
+inline void open_notice_detail(const facet_notice::Item&item){notice_selected=item;notice_list_saved_scroll=scroll;go("notice");}
+inline void legacy_notice(string message){notice_selected={0,std::move(message)};notice_parent="home";go("notice");}
 inline bool speech_ready(){return connected&&environment.notice_tts==1&&bool(notice_read_fn);}
-inline void request_notice_read(const string&message){if(notice_read.start(message,esphome::millis(),speech_ready())){dirty=true;notice_read_fn(message,notice_read.id);}}
-inline void notice_read_result(const string&id,bool success){if(notice_read.reply(id,success,esphome::millis())&&screen=="notice")dirty=true;}
+inline void request_notice_read(const facet_notice::Item&item){if(item.id&&notice_read.start(item.message,esphome::millis(),speech_ready())){notice_read_item=item.id;dirty=true;notice_read_fn(item.message,notice_read.id);}}
+inline void notice_read_result(const string&id,bool success){if(notice_read.reply(id,success,esphome::millis())&&(screen=="notice"||screen=="notice_list"))dirty=true;}
+inline bool notice_waiting(){return notice_read.state==facet_notice::ReadRequest::WAIT;}
+inline string notice_status(uint32_t item){
+ if(item!=notice_read_item)return "";
+ switch(notice_read.state){case facet_notice::ReadRequest::WAIT:return "请求中";case facet_notice::ReadRequest::ACCEPT:return "已接受";case facet_notice::ReadRequest::FAILED:return "播报失败";case facet_notice::ReadRequest::UNCONFIRMED:return "未确认";default:return "";}
+}
 inline void back();
 inline void head(const string&s,const string&count="",bool allow=true){
  if(allow){icon(content,"back",15,10,38);add_box(0,0,60,60,nullptr,[]{back();});}
@@ -670,7 +685,7 @@ struct RenderTiming {
 };
 inline void render(){
  if(!initialized||pressed||!root||lv_screen_active()!=root){dirty=true;return;}
- RenderTiming timing;dirty=false;forecast_list=nullptr;forecast_scrollbar=nullptr;forecast_scroll_max=0;alert_stack=nullptr;alert_scrollbar=nullptr;home_clock=nullptr;lv_obj_clean(content);hit.clear();
+ RenderTiming timing;dirty=false;forecast_list=nullptr;forecast_scrollbar=nullptr;forecast_scroll_max=0;alert_stack=nullptr;alert_scrollbar=nullptr;notice_list_stack=nullptr;notice_list_scrollbar=nullptr;notice_list_max=0;home_clock=nullptr;lv_obj_clean(content);hit.clear();
  if(screen=="home"){render_home();return;}
  if(screen=="weather"){render_weather();return;}
  if(screen=="net_diag"){render_network();return;}
@@ -795,7 +810,7 @@ inline void render(){
   tile(245,190,223,120,"ha","Native API",connected?"已连接":"未连接",connected?ON:TILE);
  }
  else if(screen=="system_info"){head("设备信息");tile(12,60,456,120,"info","JC3248W535","480 × 320",TILE);tile(12,190,456,120,"server","ESP32-S3","BLE / Wi-Fi",TILE);}
- else if(screen=="firmware"){head("固件信息");tile(12,60,456,248,"download","FACET 0.2.0-beta.5","ESPHome OTA",TILE);}
+ else if(screen=="firmware"){head("固件信息");tile(12,60,456,248,"download","FACET 0.2.0-beta.6","ESPHome OTA",TILE);}
  else if(screen=="alert"){
   head("天气预警");
   const uint32_t c=warning_color(), bg=c==0xff938b?RED:c==0xffab66?0x673314:c==0xffd36b?0x57400f:0x123b68;
@@ -835,23 +850,42 @@ inline void render(){
   if(alert_scroll_max>0){const int thumb=std::max(18,height*height/total);
    alert_scrollbar=obj(o,443,12+(height-thumb)*scroll/alert_scroll_max,3,thumb,c);}
  }
+ else if(screen=="notice_list"){
+  head("通知",std::to_string(notices.size())+" 条");
+  if(notices.empty()){tile(12,60,456,248,"bell","暂无通知","",TILE);return;}
+  const auto&v=facet_notice::LIST_VIEW;int total=(int)notices.size()*facet_notice::ROW_STRIDE-(facet_notice::ROW_STRIDE-facet_notice::ROW_HEIGHT);
+  notice_list_max=std::max(0,total-v.h);scroll=std::clamp(scroll,0,notice_list_max);
+  auto*region=obj(content,v.x,v.y,v.w,v.h,BG,true);notice_list_stack=obj(region,0,-scroll,v.w,std::max(v.h,total),BG,true);
+  bool ready=speech_ready();bool waiting=notice_waiting();
+  for(int i=0;i<(int)notices.size();++i){auto item=notices[notices.size()-1-i];int y=i*facet_notice::ROW_STRIDE;
+   string feedback=notice_status(item.id);bool show_play=ready||!feedback.empty();int left=show_play?facet_notice::DETAIL_WIDTH:facet_notice::ROW_WIDTH;
+   auto*detail=obj(notice_list_stack,0,y,left,facet_notice::ROW_HEIGHT,TILE);auto text=facet_notice::summary(item.message);
+   label(detail,text.first,12,text.second.empty()?19:3,left-24,34,body);
+   if(!text.second.empty())label(detail,text.second,12,38,left-24,34,city_font(text.second),MUTED);
+   auto hit_rect=facet_notice::list_hit(i,scroll,false,show_play);if(hit_rect.h>=44)add_box(hit_rect.x,hit_rect.y,hit_rect.w,hit_rect.h,detail,[item]{open_notice_detail(item);});
+   if(show_play){bool enabled=ready&&!waiting;uint32_t color=enabled?TILE:GRAY,accent=enabled?WHITE:MUTED;string pic="play";
+    if(!feedback.empty()){pic=notice_read.state==facet_notice::ReadRequest::WAIT?"sync":notice_read.state==facet_notice::ReadRequest::ACCEPT?"check":notice_read.state==facet_notice::ReadRequest::FAILED?"x":"info";if(notice_read.state==facet_notice::ReadRequest::FAILED)accent=0xff938b;else if(notice_read.state==facet_notice::ReadRequest::ACCEPT)accent=BLUE;}
+    auto*play=obj(notice_list_stack,facet_notice::PLAY_X,y,facet_notice::PLAY_WIDTH,facet_notice::ROW_HEIGHT,color);icon(play,pic,31,feedback.empty()?21:7,34,accent);
+    if(!feedback.empty())label(play,feedback,3,45,90,28,small,accent,LV_TEXT_ALIGN_CENTER);
+    auto p=facet_notice::list_hit(i,scroll,true,show_play);if(enabled&&p.h>=44)add_box(p.x,p.y,p.w,p.h,play,[item]{request_notice_read(item);});
+   }
+  }
+  if(notice_list_max>0){int thumb=std::max(20,v.h*v.h/total);notice_list_scrollbar=obj(region,453,(v.h-thumb)*scroll/notice_list_max,3,thumb,BLUE);}
+ }
  else if(screen=="notice"){
-  bool stored=!notices.empty();page=std::clamp(page,0,std::max(0,(int)notices.size()-1));
-  head("通知",stored?std::to_string(page+1)+"/"+std::to_string(notices.size()):"");
-  string message=stored?notices[page]:notice;
-  if(message.empty())message="暂无通知";
-  auto*card=obj(content,12,60,456,178,TILE);
-  constexpr int height=154,width=416;alert_scroll_height=height;
+  head("通知详情");auto item=notice_selected;string message=item.message;if(message.empty())message="暂无通知";
+  bool ready=item.id&&speech_ready(),waiting=notice_waiting();string feedback=notice_status(item.id);bool show_play=ready||!feedback.empty();
+  int card_h=show_play?178:248;auto*card=obj(content,12,60,456,card_h,TILE);
+  const int height=card_h-24,width=416;alert_scroll_height=height;
   auto*region=obj(card,16,12,424,height,TILE);lv_point_t sz{};lv_text_get_size(&sz,message.c_str(),body,0,2,width,LV_TEXT_FLAG_NONE);
   int total=std::max(height,(int)sz.y+5);alert_scroll_max=std::max(0,total-height);scroll=std::clamp(scroll,0,alert_scroll_max);
   alert_stack=obj(region,0,-scroll,width,total,TILE,true);auto*l=label(alert_stack,message,0,0,width,total,body);lv_label_set_long_mode(l,LV_LABEL_LONG_MODE_WRAP);lv_obj_set_style_text_line_space(l,2,0);
   if(alert_scroll_max){int thumb=std::max(18,height*height/total);alert_scrollbar=obj(card,443,12+(height-thumb)*scroll/alert_scroll_max,3,thumb,BLUE);}
-  const auto&r=facet_notice::NOTICE_READ;bool ready=stored&&speech_ready();bool waiting=notice_read.state==facet_notice::ReadRequest::WAIT;
-  bool match=stored&&notice_read.message==message;string speech_status=!stored?"暂无通知":!connected?"HA 离线":environment.notice_tts!=1?"不可用":waiting?"请求中":"点击播报";
-  if(match)switch(notice_read.state){case facet_notice::ReadRequest::WAIT:speech_status="请求中";break;case facet_notice::ReadRequest::ACCEPT:speech_status="已接受";break;case facet_notice::ReadRequest::FAILED:speech_status="播报失败";break;case facet_notice::ReadRequest::UNCONFIRMED:speech_status="未确认";break;default:break;}
-  uint32_t color=ready?TILE:GRAY,accent=ready?WHITE:MUTED;
-  auto*read=obj(content,r.x,r.y,r.w,r.h,color);icon(read,"sound",15,13,34,accent);label(read,"播报",63,12,150,38,body,accent);label(read,speech_status,215,16,220,30,small,MUTED,LV_TEXT_ALIGN_RIGHT);
-  if(ready&&!waiting)add_box(r.x,r.y,r.w,r.h,read,[message]{request_notice_read(message);});
+  if(show_play){const auto&r=facet_notice::NOTICE_READ;string speech_status=feedback.empty()?(waiting?"请求中":"点击播报"):feedback;
+   bool enabled=ready&&!waiting;uint32_t color=enabled?TILE:GRAY,accent=enabled?WHITE:MUTED;
+   auto*read=obj(content,r.x,r.y,r.w,r.h,color);icon(read,"sound",15,13,34,accent);label(read,"播报",63,12,150,38,body,accent);label(read,speech_status,215,16,220,30,small,MUTED,LV_TEXT_ALIGN_RIGHT);
+   if(enabled)add_box(r.x,r.y,r.w,r.h,read,[item]{request_notice_read(item);});
+  }
  }
 
 }
@@ -859,7 +893,8 @@ inline void back(){
  if(screen=="room")go("rooms");else if(screen=="device"||screen=="info")go(return_view);
  else if(screen=="cover"||screen=="tilt"||screen=="hvac"||screen=="hvac_fan")go("device");
  else if(screen=="confirm"){confirmation={};go(command_view);}
- else if(screen=="notice")go(notice_parent);
+ else if(screen=="notice"){if(notice_selected.id){go("notice_list");scroll=notice_list_saved_scroll;}else go("home");}
+ else if(screen=="notice_list")go(notice_parent);
  else if(screen=="home"||screen=="hub"||screen=="alert"||screen=="weather")go("home");
  else if(screen=="rooms"||screen=="quick"||screen=="scenes"||screen=="settings"||screen=="home3d")go("hub");
  else if(screen=="sleep")go("appearance");
@@ -881,38 +916,46 @@ inline void scroll_alert(int value){
  if(alert_stack)lv_obj_set_y(alert_stack,-scroll);
  if(alert_scrollbar&&alert_scroll_max>0){const int h=lv_obj_get_height(alert_scrollbar),height=alert_scroll_height;lv_obj_set_y(alert_scrollbar,12+(height-h)*scroll/alert_scroll_max);}
 }
+inline void scroll_notice_list(int value){
+ scroll=std::clamp(value,0,notice_list_max);
+ if(notice_list_stack)lv_obj_set_y(notice_list_stack,-scroll);
+ if(notice_list_scrollbar&&notice_list_max>0){int h=lv_obj_get_height(notice_list_scrollbar),height=facet_notice::LIST_VIEW.h;lv_obj_set_y(notice_list_scrollbar,(height-h)*scroll/notice_list_max);}
+}
 inline bool pageable(){return screen=="net_diag"||screen=="rooms"||screen=="room"||screen=="quick"||screen=="scenes"||screen=="settings"||screen=="hvac"||screen=="hvac_fan"||screen=="discover";}
 inline void swipe(int dx,int dy){
+ if(screen=="notice_list"&&std::abs(dy)>25&&std::abs(dy)>std::abs(dx)){scroll_notice_list(scroll-dy);dirty=true;return;}
  if((screen=="alert"||screen=="notice")&&std::abs(dy)>44&&std::abs(dy)>std::abs(dx)){scroll=std::clamp(scroll-dy,0,alert_scroll_max);dirty=true;return;}
  if(screen=="home"||screen=="hub"){
   if(std::abs(dy)>=35&&std::abs(dy)>std::abs(dx)*1.15f){if(screen=="home"&&dy<0)go("hub");else if(screen=="hub"&&dy>0)go("home");}return;
  }
  if(screen=="weather"){if(!weather_overview&&forecast_mode!=2&&std::abs(dy)>std::abs(dx)&&std::abs(dy)>=25){scroll_forecast(scroll-dy);dirty=true;}return;}
  if(std::abs(dx)<44||std::abs(dx)<std::abs(dy)*1.3f)return;
- if(screen=="notice"){page=std::clamp(page+(dx<0?1:-1),0,std::max(0,(int)notices.size()-1));scroll=0;dirty=true;return;}
+
  if(pageable()){page=std::max(0,page+(dx<0?1:-1));if(screen=="settings"||screen=="net_diag")page=std::min(1,page);dirty=true;}
 }
 inline void event(lv_event_t*e){
  auto code=lv_event_get_code(e);auto*indev=lv_indev_active();if(!indev)return;lv_point_t p;lv_indev_get_point(indev,&p);uint32_t now=esphome::millis();
- if(code==LV_EVENT_PRESSED){pressed=true;moved=false;px0=p.x;py0=p.y;down_at=now;last_touch=now;hit_index=-1;drag_val=-1;forecast_drag=false;alert_drag=false;forecast_drag_origin=scroll;alert_drag_origin=scroll;wake_only=!screen_awake;
+ if(code==LV_EVENT_PRESSED){pressed=true;moved=false;px0=p.x;py0=p.y;down_at=now;last_touch=now;hit_index=-1;drag_val=-1;forecast_drag=false;alert_drag=false;notice_list_drag=false;forecast_drag_origin=scroll;alert_drag_origin=scroll;notice_list_drag_origin=scroll;wake_only=!screen_awake;
   if(wake_only){screen_awake=true;if(backlight_fn)backlight_fn(true,settings.bright);return;}
   for(int j=(int)hit.size()-1;j>=0;j--)if(hit[j].contains(p.x,p.y)){hit_index=j;break;}
   if(hit_index>=0&&hit[hit_index].view&&!hit[hit_index].drag){lv_obj_set_style_border_width(hit[hit_index].view,2,0);lv_obj_set_style_border_color(hit[hit_index].view,lv_color_hex(BLUE),0);}
  }else if(code==LV_EVENT_PRESSING&&pressed){
   if(std::abs(p.x-px0)>10||std::abs(p.y-py0)>10){moved=true;if(hit_index>=0&&hit[hit_index].view&&!hit[hit_index].drag)lv_obj_set_style_border_width(hit[hit_index].view,0,0);}
   if(!wake_only&&screen=="weather"&&forecast_mode!=2&&forecast_list&&py0>=144&&std::abs(p.y-py0)>10&&std::abs(p.y-py0)>std::abs(p.x-px0)){forecast_drag=true;scroll_forecast(forecast_drag_origin-(p.y-py0));}
-  if(!wake_only&&(screen=="alert"||screen=="notice")&&alert_stack&&py0>=60&&(screen!="notice"||py0<238)&&std::abs(p.y-py0)>10&&std::abs(p.y-py0)>std::abs(p.x-px0)){alert_drag=true;scroll_alert(alert_drag_origin-(p.y-py0));}
+  if(!wake_only&&screen=="notice_list"&&notice_list_stack&&py0>=facet_notice::LIST_VIEW.y&&std::abs(p.y-py0)>10&&std::abs(p.y-py0)>std::abs(p.x-px0)){notice_list_drag=true;scroll_notice_list(notice_list_drag_origin-(p.y-py0));}
+  if(!wake_only&&(screen=="alert"||screen=="notice")&&alert_stack&&py0>=60&&(screen!="notice"||py0<60+alert_scroll_height+24)&&std::abs(p.y-py0)>10&&std::abs(p.y-py0)>std::abs(p.x-px0)){alert_drag=true;scroll_alert(alert_drag_origin-(p.y-py0));}
   if(hit_index>=0&&hit[hit_index].drag&&!wake_only){auto &b=hit[hit_index];drag_val=std::clamp((int)((p.x-b.x-8)*100/std::max(1,b.w-16)),0,100);if(b.view){lv_area_t a;lv_obj_get_coords(lv_obj_get_parent(b.view),&a);int origin=b.x+8-a.x1;lv_obj_set_x(b.view,origin+std::clamp((b.w-16)*drag_val/100,8,b.w-24)-8);}}
  }else if((code==LV_EVENT_RELEASED||code==LV_EVENT_PRESS_LOST)&&pressed){
   pressed=false;last_touch=now;int j=hit_index;hit_index=-1;
   if(j>=0&&hit[j].view&&!hit[j].drag)lv_obj_set_style_border_width(hit[j].view,0,0);
   if(wake_only||code==LV_EVENT_PRESS_LOST){dirty=true;return;}
   if(j>=0&&hit[j].drag&&(moved||now-down_at>=80)){auto fn=hit[j].drag;auto &b=hit[j];int v=std::clamp((int)((p.x-b.x-8)*100/std::max(1,b.w-16)),0,100);if(b.contains(p.x,p.y)){tone();fn(v);dirty=true;}return;}
+  if(notice_list_drag){notice_list_drag=false;dirty=true;return;}
   if(forecast_drag||alert_drag){forecast_drag=false;alert_drag=false;return;}
   if(moved){swipe(p.x-px0,p.y-py0);if(dirty)pending_touch_us=esp_timer_get_time();return;}
   if(j>=0&&hit[j].contains(p.x,p.y)&&now-down_at>=45&&now-last_action>=220){
    auto fn=(now-down_at>=650&&hit[j].hold)?hit[j].hold:hit[j].click;
-   if(fn){last_action=now;if(!(screen=="notice"&&p.y>=248))tone();fn();if(dirty)pending_touch_us=esp_timer_get_time();}
+   if(fn){last_action=now;if(!(screen=="notice"&&p.y>=248)&&!(screen=="notice_list"&&speech_ready()&&p.x>=facet_notice::LIST_VIEW.x+facet_notice::PLAY_X))tone();fn();if(dirty)pending_touch_us=esp_timer_get_time();}
   }
  }
 }
@@ -982,7 +1025,7 @@ inline bool context_equal(const Home&a,const Home&b){
  return std::tie(a.weather_id,a.pressure_unit,a.wind_unit,a.visibility_unit,a.city,a.condition,a.wtitle,a.wtext,a.wguide,a.wsender,a.wissued,a.wcolor,a.wtype,a.wstate,a.mesh_state,a.mesh_devices,a.mesh_sessions,a.notice_tts)==std::tie(b.weather_id,b.pressure_unit,b.wind_unit,b.visibility_unit,b.city,b.condition,b.wtitle,b.wtext,b.wguide,b.wsender,b.wissued,b.wcolor,b.wtype,b.wstate,b.mesh_state,b.mesh_devices,b.mesh_sessions,b.notice_tts)&&
  number_equal(a.high,b.high)&&number_equal(a.low,b.low)&&number_equal(a.pressure,b.pressure)&&number_equal(a.out_humidity,b.out_humidity)&&number_equal(a.wind,b.wind)&&number_equal(a.visibility,b.visibility)&&number_equal(a.outside,b.outside)&&number_equal(a.inside.value,b.inside.value)&&number_equal(a.humidity.value,b.humidity.value)&&number_equal(a.co2.value,b.co2.value);
 }
-inline bool context_view(){return screen=="home"||screen=="weather"||screen=="alert"||screen=="mesh"||screen=="mijia"||screen=="mesh_diag"||screen=="notice";}
+inline bool context_view(){return screen=="home"||screen=="weather"||screen=="alert"||screen=="mesh"||screen=="mijia"||screen=="mesh_diag"||screen=="notice"||screen=="notice_list";}
 inline void context(string payload){
  if(!payload.empty()&&payload.back()=='!')payload.pop_back();if(payload.size()>8192)return;
  esphome::json::parse_json(payload,[](JsonObject r){
@@ -1018,7 +1061,7 @@ inline void tick(bool conn,bool wlan,float inside,float humidity,float co2,const
   if(b.scan!=ble_status.scan||b.active_scan!=ble_status.active_scan||b.active_gatt!=ble_status.active_gatt||b.subscribed!=ble_status.subscribed||b.available!=ble_status.available||screen=="system_status")changed=true;
   ble_status=b;
  }
- if(notice_read.tick(now)&&screen=="notice")changed=true;
+ if(notice_read.tick(now)&&(screen=="notice"||screen=="notice_list"))changed=true;
  if(catalog_transfer.expire(now)){pending_catalog.clear();++catalogs_rejected;}
  uint32_t wait_limit=(flight.result==Flight::ACCEPT&&flight.action.rfind("cover.",0)==0)?45000u:10000u;
  if((flight.result==Flight::WAIT||flight.result==Flight::ACCEPT)&&now-flight.since>wait_limit){flight.result=Flight::UNCONFIRMED;flight.done=now;if(catalog_view())changed=true;}

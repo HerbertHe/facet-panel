@@ -14,7 +14,9 @@ The following are native-size **illustrative UI previews rendered with fictional
 | Room catalog | Weather details |
 | ![Rooms preview](docs/screenshots/rooms.png) | ![Weather preview](docs/screenshots/weather.png) |
 
-![Notification preview](docs/screenshots/notice.png)
+| Notifications | Notification detail |
+| --- | --- |
+| ![Notification list](docs/screenshots/notice-list.png) | ![Notification detail](docs/screenshots/notice.png) |
 
 ## Features
 
@@ -61,7 +63,7 @@ See the [manufacturer specification](https://www.guition.com/icms/upload/fb08194
 
 ### Home Assistant companion
 
-The paired [ha-facet-panel](https://github.com/HerbertHe/ha-facet-panel) project is a HACS integration and admin management panel. Firmware renders a curated HA catalog over encrypted Native API; Manager owns configuration and notification routing. Use firmware **0.2.0-beta.5** with a Manager version supporting catalog protocol v2. See the [shared protocol and migration notes](docs/manager-protocol.md). The beta is compatible with the previous YAML companion before the first successful v2 snapshot, but configure only one active source. No new Docker service, private credentials or SD card is needed.
+The paired [ha-facet-panel](https://github.com/HerbertHe/ha-facet-panel) project is a HACS integration and admin management panel. Firmware renders a curated HA catalog over encrypted Native API; Manager owns configuration and notification routing. Use firmware **0.2.0-beta.6** with a Manager version supporting catalog protocol v2. See the [shared protocol and migration notes](docs/manager-protocol.md). The beta is compatible with the previous YAML companion before the first successful v2 snapshot, but configure only one active source. No new Docker service, private credentials or SD card is needed.
 
 The included [package](home-assistant/facet_rooms.yaml) discovers entities by HA areas and sends a read-only catalog snapshot to the panel. In HA Developer Tools → Actions, locate an action such as `esphome.facet_panel_abcdef_catalog_begin`. Edit the package's `panel_prefix` to `facet_panel_abcdef` (your own actual prefix; omit `esphome.` and `_catalog_begin`). Copy the file into your HA packages directory and enable packages if not already enabled:
 
@@ -95,7 +97,7 @@ c++ -std=c++17 tests/notice_test.cpp -o /tmp/facet-notice-test && /tmp/facet-not
 
 ### Performance
 
-The 0.2.0 beta reduces redundant full catalog requests, suppresses no-change rebuilds, updates clock and scrolled content incrementally, and coalesces LVGL dirty rectangles before transmitting a full frame required by the LCD. The firmware records actual render and transfer measurements (`facet_perf`, `facet_lcd`) for hardware profiling; frame-rate/latency gains must be measured on a physical board. Catalog v2 transactions are validated before replacement, and feedback distinguishes sent, confirmed HA state, and unconfirmed results. Beta.2 allows curated scenes and buttons that HA reports as `unknown` before first use, without allowing unknown stateful or unavailable devices. Beta.5 places only a bell in the reserved upper-right area of the family header (not Home); the family menu keeps its full-width settings tile. The three independently selected indoor sensor readings from Manager take precedence over legacy wizard subscriptions, including explicit unavailable values. The speaker control exposes readiness and correlates HA acceptance or failure by request ID, never claiming physical playback. This beta is not yet a 1.0 release.
+The 0.2.0 beta reduces redundant full catalog requests, suppresses no-change rebuilds, updates clock and scrolled content incrementally, and coalesces LVGL dirty rectangles before transmitting a full frame required by the LCD. The firmware records actual render and transfer measurements (`facet_perf`, `facet_lcd`) for hardware profiling; frame-rate/latency gains must be measured on a physical board. Catalog v2 transactions are validated before replacement, and feedback distinguishes sent, confirmed HA state, and unconfirmed results. Beta.2 allows curated scenes and buttons that HA reports as `unknown` before first use, without allowing unknown stateful or unavailable devices. Beta.5 places only a bell in the reserved upper-right area of the family header (not Home); the family menu keeps its full-width settings tile. The three independently selected indoor sensor readings from Manager take precedence over legacy wizard subscriptions, including explicit unavailable values. Beta.6 provides a newest-first, vertically scrolling notification list with separate detail and play targets. Playback controls appear only when TTS is available; each item has its own request feedback, correlated by request ID, without claiming physical playback. This beta is not yet a 1.0 release.
 
 On the original board, the 0.1.22 implementation occupied about 4.01 MB of the 8.13 MB app partition (49.4%). The 7,592-glyph body font is stored in a 1.14 MB indexed block-DEFLATE stream; decoded glyphs are cached in PSRAM. The target boot test verified a representative 12-glyph sample with zero decoder errors. The sanitized public configuration was independently built successfully with ESPHome 2026.11.2 (4,012,935 bytes app Flash, 49.4%; 53.1% static RAM). Local builds may vary. Screen appearance, physical appliance response and all board variants are not claimed to be verified.
 

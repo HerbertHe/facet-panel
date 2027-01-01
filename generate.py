@@ -16,7 +16,7 @@ L=lambda s:Tag(s,'!lambda')
 def load(s):return yaml.load(s,Loader=Loader)
 old=load(P.joinpath('reference-v016.yaml').read_text())
 new={k:old[k] for k in ['substitutions','esphome','esp32','psram','logger','api','ota','wifi','captive_portal','improv_serial','mdns','esp32_ble_tracker','bluetooth_proxy','external_components','display','i2c','touchscreen','output','light','switch','sensor','text_sensor','time','button','i2s_audio','speaker','media_player']}
-new['esphome']['project']['version']='0.2.0-beta.5'
+new['esphome']['project']['version']='0.2.0-beta.6'
 new['substitutions']['home3d_url']='http://homeassistant.local:8099/'
 new['esphome']['includes']=['facet_discovery.h','facet_lunar.h','facet_network.h','facet_catalog.h','facet_feedback.h','facet_notice.h','facet_indoor.h','facet_ui.h','facet_compact_font_reader.h','facet_compact_font_target.h','facet_compact_font_data.h','facet_compact_font.h']
 new['touchscreen'].pop('on_touch',None)
@@ -33,7 +33,7 @@ new['api']['actions']=[
  {'action':'show_notice_v2','variables':{'message':'string'},'then':[{'lambda':L('facet_ui::receive_notice(message);')}]},
  {'action':'notice_read_result','variables':{'request_id':'string','success':'bool'},'then':[{'lambda':L('facet_ui::notice_read_result(request_id,success);')}]},
  {'action':'panel_context','variables':{'payload':'string'},'then':[{'lambda':L('facet_ui::context(payload);')}]},
- {'action':'show_notice','variables':{'message':'string'},'then':[{'lvgl.page.show':'home_page'},{'lambda':L('facet_ui::notice=message;facet_ui::go("notice");')}]},
+ {'action':'show_notice','variables':{'message':'string'},'then':[{'lvgl.page.show':'home_page'},{'lambda':L('facet_ui::legacy_notice(message);')}]},
 ]
 new['api']['on_client_connected']={'then':[{'delay':'2s'},{'lambda':L('facet_font::report();')},{'script.execute':'facet_sync'}]}
 new['wifi']['on_connect']={'then':[{'lambda':L('facet_discovery::start();facet_ui::go("home");')},{'lvgl.page.show':'home_page'}]}

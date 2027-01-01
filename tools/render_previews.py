@@ -45,7 +45,7 @@ def render(name):
     def head(title, count=None, back=True):
         if back:icon('back',12,9,38)
         text(240,17,title,23,anchor='mt')
-        if count:text(464,19,count,18,MUTED,True,'rt')
+        if count:text(464,19,count,18,MUTED,all(ord(c)<128 for c in count),'rt')
     if name=='home':
         text(21,30,'14:28',103,numeric=True)
         icon('location',21,127,18,MUTED)
@@ -71,8 +71,15 @@ def render(name):
         tile(12,145,223,78,'scene','场景')
         tile(245,145,223,78,'home','3D 家庭')
         tile(12,230,456,78,'settings','设置')
+    elif name=='notice-list':
+        head('通知','3 条')
+        for i,(title,sub) in enumerate([('自动化执行完成','客厅灯光已关闭'),('天气预警','请注意天气变化'),('系统通知','设备连接正常')]):
+            y=60+i*84
+            d.rectangle((12,y,359,y+75),fill=TILE)
+            text(24,y+5,title,23);text(24,y+40,sub,18,MUTED)
+            d.rectangle((368,y,463,y+75),fill=TILE);icon('play',399,y+21,34)
     elif name=='notice':
-        head('通知','1/2')
+        head('通知详情')
         d.rectangle((12,60,467,237),fill=TILE)
         text(28,78,'自动化执行完成。',23)
         text(28,112,'这是示例通知。',23)
@@ -98,5 +105,5 @@ def render(name):
             text(x+46,y+24,v,32,WHITE,True)
     img.save(OUT/(name+'.png'), optimize=True)
 
-for name in ('home','family','rooms','weather','notice'):
+for name in ('home','family','rooms','weather','notice-list','notice'):
     render(name)

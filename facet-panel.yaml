@@ -9,7 +9,7 @@ esphome:
   name_add_mac_suffix: true
   project:
     name: facethome.facet-panel
-    version: 0.2.0-beta.5
+    version: 0.2.0-beta.6
   min_version: 2026.11.2
   includes:
   - facet_discovery.h
@@ -540,7 +540,7 @@ api:
       message: string
     then:
     - lvgl.page.show: home_page
-    - lambda: !lambda 'facet_ui::notice=message;facet_ui::go("notice");'
+    - lambda: !lambda 'facet_ui::legacy_notice(message);'
   on_client_connected:
     then:
     - delay: 2s

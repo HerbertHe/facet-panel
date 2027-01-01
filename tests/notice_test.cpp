@@ -7,6 +7,17 @@ int main(){
  assert(HUB_NOTICE.h>=44&&HUB_NOTICE.inside()&&HUB_NOTICE.x>=416&&!HUB_NOTICE.overlaps(HUB_TITLE)&&!HUB_NOTICE.overlaps(HUB_TILES));
  assert(HOME_WEATHER_Y==30&&HOME_WEATHER_ICON==58&&HOME_RANGE_Y==96);
  assert(HUB_SETTINGS.w==456&&HUB_SETTINGS.inside()&&!NOTICE_READ.overlaps(NOTICE_BODY));
+ // Independent left/right hit regions remain disjoint even when clipped during scroll.
+ for(int scroll=0;scroll<20*ROW_STRIDE;scroll+=7)for(int i=0;i<20;++i){
+  auto left=list_hit(i,scroll,false,true),play=list_hit(i,scroll,true,true);
+  assert(left.h==play.h);if(left.h>=44){assert(left.inside()&&play.inside()&&!left.overlaps(play));assert(left.y>=LIST_VIEW.y&&left.y+left.h<=LIST_VIEW.y+LIST_VIEW.h);}
+ }
+ auto left=list_hit(0,0,false,false);assert(left.w==ROW_WIDTH&&left.h==ROW_HEIGHT);
+ auto cut=list_hit(0,ROW_HEIGHT-10,false,true);assert(cut.h==10); // sliver must not be clickable
+ auto text=summary("智能家居自动化任务执行成功\n设备已经完成操作");assert(!text.first.empty()&&!text.second.empty());assert(utf8_prefix(text.first,12)==text.first.size());
+ auto two=summary("提示\n详情文本");assert(two.first=="提示"&&two.second=="详情文本");
+ auto one=summary("短通知");assert(one.first=="短通知"&&one.second.empty());
+ auto emoji=summary("一二三四五六七八九十甲😀乙丙");assert(emoji.first=="一二三四五六七八九十甲😀"&&emoji.second=="乙丙");
  ReadRequest r;r.boot_nonce=42;assert(!r.start("example",100,false));assert(!r.start("",100,true));assert(r.start("example",100,true));auto first=r.id;ReadRequest rebooted;rebooted.boot_nonce=43;assert(rebooted.start("example",100,true));assert(rebooted.id!=first);assert(rebooted.id.size()<=64);
  assert(!r.start("example",101,true));assert(!r.reply("unrelated",true,120));assert(r.reply(first,true,120));assert(r.state==ReadRequest::ACCEPT);assert(!r.reply(first,false,121));
  assert(r.tick(3620));assert(r.state==ReadRequest::IDLE);assert(r.start("example",4000,true));assert(r.id!=first);assert(!r.reply(first,true,4001));assert(r.reply(r.id,false,4100));assert(r.state==ReadRequest::FAILED);
