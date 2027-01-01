@@ -3,9 +3,11 @@
 #include <string>
 namespace facet_notice {
 struct Rect {int x,y,w,h;constexpr bool inside()const{return x>=0&&y>=0&&x+w<=480&&y+h<=320;} constexpr bool overlaps(Rect b)const{return x<b.x+b.w&&b.x<x+w&&y<b.y+b.h&&b.y<y+h;}};
-constexpr Rect HOME_WARNING{12,226,216,44}, HOME_NOTICE{12,274,216,44}, HOME_WEATHER{239,13,233,125}, HOME_METRICS{239,145,233,175}, HUB_NOTICE{12,230,223,78}, HUB_SETTINGS{245,230,223,78}, NOTICE_READ{12,248,456,60}, NOTICE_BODY{12,60,456,178};
-static_assert(HOME_WARNING.inside()&&HOME_NOTICE.inside()&&HOME_NOTICE.h>=44&&!HOME_NOTICE.overlaps(HOME_WARNING)&&!HOME_NOTICE.overlaps(HOME_WEATHER)&&!HOME_NOTICE.overlaps(HOME_METRICS));
-static_assert(HUB_NOTICE.inside()&&HUB_SETTINGS.inside()&&!HUB_NOTICE.overlaps(HUB_SETTINGS));
+constexpr Rect HOME_WARNING{12,226,216,44}, HOME_NOTICE{416,0,60,44}, HOME_WEATHER{239,46,233,93}, HOME_METRICS{239,145,233,175}, HUB_SETTINGS{12,230,456,78}, NOTICE_READ{12,248,456,60}, NOTICE_BODY{12,60,456,178};
+constexpr int HOME_WEATHER_Y=48, HOME_WEATHER_ICON=52, HOME_RANGE_Y=110;
+static_assert(HOME_NOTICE.inside()&&HOME_NOTICE.h>=44&&HOME_NOTICE.x>=416&&HOME_NOTICE.y==0&&!HOME_NOTICE.overlaps(HOME_WARNING)&&!HOME_NOTICE.overlaps(HOME_WEATHER)&&!HOME_NOTICE.overlaps(HOME_METRICS));
+static_assert(HOME_WEATHER.inside()&&HOME_WEATHER_Y>=HOME_NOTICE.y+HOME_NOTICE.h&&HOME_RANGE_Y+22<=HOME_WEATHER.y+HOME_WEATHER.h);
+static_assert(HUB_SETTINGS.inside()&&HUB_SETTINGS.w==456);
 static_assert(NOTICE_READ.inside()&&NOTICE_BODY.inside()&&!NOTICE_READ.overlaps(NOTICE_BODY));
 struct ReadRequest {
  enum State{IDLE,WAIT,ACCEPT,FAILED,UNCONFIRMED};

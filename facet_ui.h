@@ -437,12 +437,11 @@ inline void render_home(){
  label(content,date_text,22,162,216,31,small,MUTED);
  if(!lunar_text.empty())label(content,lunar_text,22,195,215,29,small,DIM);
  if(warn){const auto&r=facet_notice::HOME_WARNING;auto*line=obj(content,r.x,r.y,r.w,r.h,BG,true);icon(line,"alert",15,8,28,warning_color());label(line,warning_level()+"预警",51,4,153,34,body,warning_color());add_box(r.x,r.y,r.w,r.h,line,[]{go("alert");});}
- // Reserve a left-column notification row below the lunar date / warning. It
- // never shares the right-column weather or metric touch/label bounds.
- {const auto&r=facet_notice::HOME_NOTICE;auto*line=obj(content,r.x,r.y,r.w,r.h,BG,true);uint32_t c=notice_received?BLUE:MUTED;icon(line,"bell",12,5,34,c);label(line,"通知",51,4,138,34,body,c);if(notice_received)obj(line,196,18,8,8,BLUE);add_box(r.x,r.y,r.w,r.h,line,[]{open_notices();});}
- render_weather_summary(250,460,30,58);
- weather_range(318,460,96);
- add_box(239,13,233,125,nullptr,[]{open_weather();});
+ // One bell in the reserved upper-right corner; no extra text or menu tile.
+ {const auto&r=facet_notice::HOME_NOTICE;auto*button=obj(content,r.x,r.y,r.w,r.h,BG,true);icon(button,"bell",13,5,34,notice_received?BLUE:MUTED);if(notice_received)obj(button,49,4,7,7,BLUE);add_box(r.x,r.y,r.w,r.h,button,[]{open_notices();});}
+ render_weather_summary(250,460,facet_notice::HOME_WEATHER_Y,facet_notice::HOME_WEATHER_ICON);
+ weather_range(318,460,facet_notice::HOME_RANGE_Y);
+ {const auto&r=facet_notice::HOME_WEATHER;add_box(r.x,r.y,r.w,r.h,nullptr,[]{open_weather();});}
  obj(content,248,145,214,1,0x202b3b);
  label(content,connected?"室内":"室内 · HA 离线",250,162,214,28,small,MUTED);
  home_center_metric("thermo",environment.inside,1,"°C",239,73,207);
@@ -675,8 +674,7 @@ inline void render(){
  if(screen=="home"){render_home();return;}
  if(screen=="weather"){render_weather();return;}
  if(screen=="net_diag"){render_network();return;}
- if(screen=="hub"){head("家庭","",false);tile(12,60,223,78,"rooms","房间","",TILE,[]{go("rooms");});tile(245,60,223,78,"switch","快捷开关","",TILE,[]{go("quick");});tile(12,145,223,78,"scene","场景","",TILE,[]{go("scenes");});tile(245,145,223,78,"home","3D 家庭","",TILE,[]{go("home3d");});const auto&n=facet_notice::HUB_NOTICE;const auto&s=facet_notice::HUB_SETTINGS;
- tile(n.x,n.y,n.w,n.h,"bell","通知",notice_received?"新消息":notices.empty()?"暂无":std::to_string(notices.size())+" 条",notice_received?ON:TILE,[]{open_notices();},{},notice_received?BLUE:WHITE);
+ if(screen=="hub"){head("家庭","",false);tile(12,60,223,78,"rooms","房间","",TILE,[]{go("rooms");});tile(245,60,223,78,"switch","快捷开关","",TILE,[]{go("quick");});tile(12,145,223,78,"scene","场景","",TILE,[]{go("scenes");});tile(245,145,223,78,"home","3D 家庭","",TILE,[]{go("home3d");});const auto&s=facet_notice::HUB_SETTINGS;
  tile(s.x,s.y,s.w,s.h,"settings","设置","",TILE,[]{go("settings");});}
  else if(screen=="home3d"){
   head("3D 家庭");
@@ -794,7 +792,7 @@ inline void render(){
   tile(245,190,223,120,"ha","Native API",connected?"已连接":"未连接",connected?ON:TILE);
  }
  else if(screen=="system_info"){head("设备信息");tile(12,60,456,120,"info","JC3248W535","480 × 320",TILE);tile(12,190,456,120,"server","ESP32-S3","BLE / Wi-Fi",TILE);}
- else if(screen=="firmware"){head("固件信息");tile(12,60,456,248,"download","FACET 0.2.0-beta.3","ESPHome OTA",TILE);}
+ else if(screen=="firmware"){head("固件信息");tile(12,60,456,248,"download","FACET 0.2.0-beta.4","ESPHome OTA",TILE);}
  else if(screen=="alert"){
   head("天气预警");
   const uint32_t c=warning_color(), bg=c==0xff938b?RED:c==0xffab66?0x673314:c==0xffd36b?0x57400f:0x123b68;

@@ -4,7 +4,8 @@
 int main(){
  using namespace facet_notice;
  assert(HOME_NOTICE.h>=44&&HOME_NOTICE.inside()&&!HOME_NOTICE.overlaps(HOME_WARNING)&&!HOME_NOTICE.overlaps(HOME_WEATHER)&&!HOME_NOTICE.overlaps(HOME_METRICS));
- assert(!HUB_NOTICE.overlaps(HUB_SETTINGS)&&!NOTICE_READ.overlaps(NOTICE_BODY));
+ assert(HOME_NOTICE.x>=416&&HOME_NOTICE.y==0&&HOME_WEATHER_Y>=HOME_NOTICE.y+HOME_NOTICE.h&&HOME_RANGE_Y+22<=HOME_WEATHER.y+HOME_WEATHER.h);
+ assert(HUB_SETTINGS.w==456&&HUB_SETTINGS.inside()&&!NOTICE_READ.overlaps(NOTICE_BODY));
  ReadRequest r;r.boot_nonce=42;assert(!r.start("example",100,false));assert(!r.start("",100,true));assert(r.start("example",100,true));auto first=r.id;ReadRequest rebooted;rebooted.boot_nonce=43;assert(rebooted.start("example",100,true));assert(rebooted.id!=first);assert(rebooted.id.size()<=64);
  assert(!r.start("example",101,true));assert(!r.reply("unrelated",true,120));assert(r.reply(first,true,120));assert(r.state==ReadRequest::ACCEPT);assert(!r.reply(first,false,121));
  assert(r.tick(3620));assert(r.state==ReadRequest::IDLE);assert(r.start("example",4000,true));assert(r.id!=first);assert(!r.reply(first,true,4001));assert(r.reply(r.id,false,4100));assert(r.state==ReadRequest::FAILED);
