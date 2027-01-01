@@ -16,9 +16,9 @@ L=lambda s:Tag(s,'!lambda')
 def load(s):return yaml.load(s,Loader=Loader)
 old=load(P.joinpath('reference-v016.yaml').read_text())
 new={k:old[k] for k in ['substitutions','esphome','esp32','psram','logger','api','ota','wifi','captive_portal','improv_serial','mdns','esp32_ble_tracker','bluetooth_proxy','external_components','display','i2c','touchscreen','output','light','switch','sensor','text_sensor','time','button','i2s_audio','speaker','media_player']}
-new['esphome']['project']['version']='0.1.22'
+new['esphome']['project']['version']='0.2.0-beta.1'
 new['substitutions']['home3d_url']='http://homeassistant.local:8099/'
-new['esphome']['includes']=['facet_discovery.h','facet_lunar.h','facet_network.h','facet_ui.h','facet_compact_font_reader.h','facet_compact_font_target.h','facet_compact_font_data.h','facet_compact_font.h']
+new['esphome']['includes']=['facet_discovery.h','facet_lunar.h','facet_network.h','facet_catalog.h','facet_feedback.h','facet_ui.h','facet_compact_font_reader.h','facet_compact_font_target.h','facet_compact_font_data.h','facet_compact_font.h']
 new['touchscreen'].pop('on_touch',None)
 for o in new['light']+new['switch']:o.pop('on_state',None)
 new['sensor'].append({'platform':'homeassistant','id':'room_co2','internal':True})
@@ -27,6 +27,10 @@ new['api']['actions']=[
  {'action':'catalog_begin','variables':{'token':'string'},'then':[{'lambda':L('facet_ui::begin(token);')}]},
  {'action':'catalog_chunk','variables':{'token':'string','payload':'string'},'then':[{'lambda':L('facet_ui::chunk(token,payload);')}]},
  {'action':'catalog_finish','variables':{'token':'string'},'then':[{'lambda':L('facet_ui::finish(token);')}]},
+ {'action':'catalog_begin_v2','variables':{'token':'string','chunks':'int'},'then':[{'lambda':L('facet_ui::begin_v2(token,chunks);')}]},
+ {'action':'catalog_chunk_v2','variables':{'token':'string','index':'int','payload':'string'},'then':[{'lambda':L('facet_ui::chunk_v2(token,index,payload);')}]},
+ {'action':'catalog_finish_v2','variables':{'token':'string'},'then':[{'lambda':L('facet_ui::finish_v2(token);')}]},
+ {'action':'show_notice_v2','variables':{'message':'string'},'then':[{'lambda':L('facet_ui::receive_notice(message);')}]},
  {'action':'panel_context','variables':{'payload':'string'},'then':[{'lambda':L('facet_ui::context(payload);')}]},
  {'action':'show_notice','variables':{'message':'string'},'then':[{'lvgl.page.show':'home_page'},{'lambda':L('facet_ui::notice=message;facet_ui::go("notice");')}]},
 ]
@@ -123,6 +127,7 @@ facet_ui::send_fn=[](std::string service,std::string entity,std::string key,std:
 facet_ui::forecast_fn=[](std::string entity,std::string kind,int mode,uint32_t seq){id(facet_forecast).execute(entity,kind,mode,(int)seq);};
 facet_ui::restart_fn=[](){id(restart_button).press();};
 facet_ui::sync_fn=[](){id(facet_sync).execute();};
+facet_ui::notice_read_fn=[](std::string message){id(facet_notice_read).execute(message);};
 facet_ui::discover_fn=[](){facet_discovery::start();};
 facet_ui::discovered_list=[](){return facet_discovery::list();};
 facet_ui::setup_fn=[](){id(facet_open_setup).execute();};
@@ -137,8 +142,8 @@ facet_ui::init(id(home_page)->obj,facet_body,id(font_small).get_lv_font(),facet_
 facet_ui::backlight_fn(true,facet_ui::settings.bright);
 if(id(weather_target).has_entity_id()){
  auto *server=esphome::api::global_api_server;
- server->subscribe_home_assistant_state(id(weather_target).entity_id().c_str(),"temperature",[](esphome::StringRef v){auto f=parse_number<float>(v.c_str());if(f.has_value()){facet_ui::environment.outside=*f;facet_ui::dirty=true;}});
- server->subscribe_home_assistant_state(id(weather_target).entity_id().c_str(),nullptr,[](esphome::StringRef v){facet_ui::environment.condition=v.str();facet_ui::dirty=true;});
+ server->subscribe_home_assistant_state(id(weather_target).entity_id().c_str(),"temperature",[](esphome::StringRef v){auto f=parse_number<float>(v.c_str());if(f.has_value()&&!facet_ui::number_equal(facet_ui::environment.outside,*f)){facet_ui::environment.outside=*f;if(facet_ui::context_view())facet_ui::dirty=true;}});
+ server->subscribe_home_assistant_state(id(weather_target).entity_id().c_str(),nullptr,[](esphome::StringRef v){if(facet_ui::environment.condition!=v.str()){facet_ui::environment.condition=v.str();if(facet_ui::context_view())facet_ui::dirty=true;}});
 }
 facet_discovery::start();
 '''
@@ -153,7 +158,8 @@ for key in ['','position','tilt_position','temperature','brightness_pct','percen
  cmd.append({'if':{'condition':{'lambda':L('return key == '+repr(key).replace("'",'"')+' && id(facet_api).is_connected(true);')},'then':[action_data(key)]}})
 new['script']=[
  {'id':'facet_forecast','mode':'parallel','max_runs':3,'parameters':{'entity':'string','kind':'string','mode':'int','seq':'int'},'then':[{'homeassistant.action':{'action':'weather.get_forecasts','data':{'entity_id':L('return entity;'),'type':L('return kind;')},'capture_response':True,'response_template':"{% set out = namespace(rows=[]) %}{% set entry = response.values() | list | first | default({}) %}{% for r in entry.get('forecast',[]) %}{% set t = as_local(as_datetime(r.datetime)) %}{% set out.rows = out.rows + [{'date':t.strftime('%m/%d'),'time':t.strftime('%H:%M'),'weekday':t.weekday(),'day':r.get('is_daytime',none),'condition':r.get('condition','unknown'),'temperature':r.get('temperature',none),'low':r.get('templow',none),'pop':r.get('precipitation_probability',none),'wind':r.get('wind_speed',none)}] %}{% endfor %}{{ {'rows':out.rows} }}",'on_success':[{'lambda':L('facet_ui::forecast_result(response,mode,(uint32_t)seq);')}],'on_error':[{'lambda':L('facet_ui::forecast_error(mode,(uint32_t)seq);')}]}}]},
- {'id':'facet_sync','mode':'restart','then':[{'delay':'650ms'},{'if':{'condition':{'api.connected':{}},'then':[{'homeassistant.event':{'event':'esphome.facet_catalog_request'}},{'delay':'2s'},{'homeassistant.event':{'event':'esphome.facet_catalog_request'}}]}}]},
+ {'id':'facet_sync','mode':'restart','then':[{'delay':'650ms'},{'if':{'condition':{'api.connected':{}},'then':[{'homeassistant.event':{'event':'esphome.facet_catalog_request','data':{'panel':L('return esphome::App.get_name();'),'protocol':'2'}}}]}}]},
+ {'id':'facet_notice_read','mode':'single','parameters':{'message':'string'},'then':[{'homeassistant.event':{'event':'esphome.facet_notice_read','data':{'panel':L('return esphome::App.get_name();'),'message':L('return message;')}}}]},
  {'id':'facet_command','mode':'parallel','max_runs':3,'parameters':{'service':'string','entity':'string','key':'string','value':'string','seq':'int'},'then':cmd},
  {'id':'facet_open_setup','then':[{'lvgl.page.show':'setup_page'}]},
  {'id':'facet_open_dpp','then':[{'lvgl.page.show':'dpp_page'}]},
@@ -174,7 +180,7 @@ id(facet_speaker).finish();""")},
   ]}}
  ]}
 ]
-new['interval']=[{'interval':'150ms','then':[{'lambda':L('''
+new['interval']=[{'interval':'40ms','then':[{'lambda':L('''
  auto tm=id(ha_time).now();auto d=facet_discovery::get();
  facet_ui::tick(id(facet_api).is_connected(true),id(facet_wifi).is_connected(),id(room_temp).state,id(room_humi).state,id(room_co2).state,id(ip_addr).state,d.first,d.second,tm.is_valid()?tm.year:0,tm.month,tm.day_of_month,tm.day_of_week,tm.hour,tm.minute);
 ''')}]}]

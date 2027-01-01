@@ -12,6 +12,7 @@ class FacetLCD : public display::Display {
   void setup() override;
   void dump_config() override;
   void update() override;
+  void loop() override;
   float get_setup_priority() const override { return setup_priority::HARDWARE - 1; }
   display::DisplayType get_display_type() override { return display::DISPLAY_TYPE_COLOR; }
   void draw_pixel_at(int x, int y, Color color) override;
@@ -28,5 +29,8 @@ class FacetLCD : public display::Display {
   uint8_t *frame_{nullptr};
   bool ready_{false};
   uint32_t frames_{0};
+  bool pending_{false};
+  uint32_t flushes_{0}, report_at_{0}, report_frames_{0}, max_transfer_us_{0};
+  uint64_t transfer_total_us_{0};
 };
 }

@@ -22,5 +22,7 @@ jobs:
           python tests/font_optimization_check.py
           c++ -std=c++17 tests/lunar_test.cpp -o /tmp/facet-lunar-test
           /tmp/facet-lunar-test
+          c++ -std=c++17 tests/catalog_test.cpp -o /tmp/facet-catalog-test
+          /tmp/facet-catalog-test
       - name: Build with disposable local credentials
         run: esphome compile facet-panel.yaml

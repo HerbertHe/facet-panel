@@ -4,6 +4,9 @@
 #include "esp_lcd_axs15231b.h"
 #include "esp_lcd_panel_vendor.h"
 #include "driver/spi_master.h"
+#include "esp_timer.h"
+#include "esphome/core/hal.h"
+#include <algorithm>
 #include <cstring>
 
 namespace esphome::facet_lcd {
@@ -135,12 +138,17 @@ void FacetLCD::dump_config() {
 }
 void FacetLCD::push_frame_() {
   if (!this->ready_) return;
+  const int64_t start_us=esp_timer_get_time();
   if (!this->checked_(esp_lcd_panel_draw_bitmap(this->panel_,0,0,320,480,this->frame_), "draw full frame")) return;
   if (xSemaphoreTake(this->transfer_, pdMS_TO_TICKS(1000)) != pdTRUE) {
     this->checked_(ESP_ERR_TIMEOUT, "LCD transfer completion");
     return;
   }
   ++this->frames_;
+  ++this->report_frames_;
+  const auto us=static_cast<uint32_t>(esp_timer_get_time()-start_us);
+  this->transfer_total_us_+=us;
+  this->max_transfer_us_=std::max(us,this->max_transfer_us_);
   if (this->frames_ <= 3) ESP_LOGI(TAG, "LCD frame %u complete", (unsigned)this->frames_);
 }
 
@@ -148,25 +156,45 @@ void FacetLCD::draw_pixel_at(int x, int y, Color c) {
   if (!this->frame_ || x<0 || x>=320 || y<0 || y>=480) return;
   uint16_t rgb=((uint16_t)(c.r & 0xF8)<<8) | ((uint16_t)(c.g & 0xFC)<<3) | (c.b>>3);
   size_t pos=2*(y*320+x);
-  this->frame_[pos]=rgb>>8; this->frame_[pos+1]=rgb;
+  if (this->frame_[pos]!=(rgb>>8)||this->frame_[pos+1]!=(uint8_t)rgb){
+    this->frame_[pos]=rgb>>8; this->frame_[pos+1]=rgb;this->pending_=true;
+  }
 }
 void FacetLCD::draw_pixels_internal(int x, int y, int w, int h, const uint8_t *ptr,
        display::ColorBitness bitness, bool big_endian, int x_offset, int y_offset, int x_pad) {
   if (!this->ready_ || w<=0 || h<=0 || x<0 || y<0 || x+w>320 || y+h>480) return;
   if (bitness != display::COLOR_BITNESS_565) {
     display::Display::draw_pixels_internal(x,y,w,h,ptr,bitness,big_endian,x_offset,y_offset,x_pad);
-    this->push_frame_();
+    ++this->flushes_;
     return;
   }
   const size_t stride=2*(w+x_offset+x_pad);
   const uint8_t *src=ptr+y_offset*stride+2*x_offset;
   for (int row=0; row<h; ++row) {
     auto *dst=this->frame_+2*((y+row)*320+x);
-    if (big_endian) std::memcpy(dst,src,2*w);
-    else for (int col=0; col<w; ++col) { dst[2*col]=src[2*col+1]; dst[2*col+1]=src[2*col]; }
+    if (big_endian) {
+      if (std::memcmp(dst,src,2*w)!=0){std::memcpy(dst,src,2*w);this->pending_=true;}
+    } else for (int col=0; col<w; ++col) {
+      if(dst[2*col]!=src[2*col+1]||dst[2*col+1]!=src[2*col]){
+        dst[2*col]=src[2*col+1]; dst[2*col+1]=src[2*col];this->pending_=true;
+      }
+    }
     src += stride;
   }
-  this->push_frame_();
+  // LVGL can flush several dirty rectangles within one timer-handler call. The
+  // panel requires a full frame, so only accumulate pixels here and transmit
+  // once at the next component loop. No in-flight DMA writes to the same buffer:
+  // push_frame_ waits for completion before yielding control to LVGL again.
+  ++this->flushes_;
 }
-void FacetLCD::update() { this->do_update_(); this->push_frame_(); }
+void FacetLCD::update() { this->do_update_(); }
+void FacetLCD::loop() {
+  if(this->pending_&&this->ready_){this->pending_=false;this->push_frame_();}
+  uint32_t now=millis();
+  if(now-this->report_at_>=30000u){
+    this->report_at_=now;
+    ESP_LOGI(TAG,"perf flushes=%u frames=%u avg_transfer_us=%u max_transfer_us=%u",(unsigned)this->flushes_,(unsigned)this->report_frames_,(unsigned)(this->report_frames_?this->transfer_total_us_/this->report_frames_:0),(unsigned)this->max_transfer_us_);
+    this->flushes_=this->report_frames_=this->max_transfer_us_=0;this->transfer_total_us_=0;
+  }
+}
 }

@@ -18,6 +18,8 @@
 #include <map>
 #include <string>
 #include <vector>
+#include "facet_catalog.h"
+#include "facet_feedback.h"
 #include "facet_lunar.h"
 #include "facet_network.h"
 #include "esphome/components/bluetooth_proxy/bluetooth_proxy.h"
@@ -50,7 +52,12 @@ inline bool favorite(const Device &d){uint32_t key=hash(d.id);return d.favorite|
 inline void swap_favorite(const string &id){uint32_t k=hash(id);auto e=starred.keys+starred.count;auto it=std::find(starred.keys,e,k);if(it!=e){std::move(it+1,e,it);starred.count--;}else if(starred.count<48){starred.keys[starred.count++]=k;}favpref.save(&starred);}
 inline vector<Area> areas,pending_catalog;
 inline string home3d_url="http://homeassistant.local:8099/";
-inline string generation,area_id,chosen,return_view="rooms",screen="home",confirm_title,notice,command_view,refresh_key;
+inline facet_catalog::Transfer catalog_transfer;
+inline size_t pending_devices=0;
+inline uint32_t catalogs_committed=0,catalogs_unchanged=0,catalogs_rejected=0,render_count=0,render_max_us=0,render_last_report=0;
+inline uint64_t render_total_us=0,pending_touch_us=0,touch_tree_total_us=0;
+inline uint32_t touch_tree_count=0,touch_tree_max_us=0;
+inline string area_id,chosen,return_view="rooms",screen="home",confirm_title,notice,command_view,refresh_key;
 inline Home environment;
 struct ForecastRow {string date,time,condition;int weekday=-1,day=-1;float temperature=NAN,low=NAN,pop=NAN;};
 struct ForecastCache {vector<ForecastRow> rows; uint32_t loaded=0,started=0,seq=0; bool pending=false,error=false;};
@@ -63,7 +70,9 @@ inline const char *forecast_kinds[]={"daily","twice_daily","hourly"};
 inline vector<Box> hit;
 inline lv_obj_t *root=nullptr,*content=nullptr,*overlay=nullptr,*forecast_list=nullptr,*forecast_scrollbar=nullptr;
 inline int forecast_scroll_max=0,forecast_drag_origin=0,hour_selected=-1;
-inline int alert_scroll_max=0;
+inline int alert_scroll_max=0,alert_drag_origin=0,alert_scroll_height=224;
+inline lv_obj_t *alert_stack=nullptr,*alert_scrollbar=nullptr,*home_clock=nullptr;
+inline bool alert_drag=false;
 inline bool forecast_drag=false;
 inline lv_point_precise_t chart_segments[96][2]{};
 inline const lv_font_t *body=nullptr,*small=nullptr,*header_font=nullptr,*n18=nullptr,*n24=nullptr,*n32=nullptr,*n55=nullptr,*n79=nullptr,*n103=nullptr;
@@ -81,7 +90,7 @@ inline void request_forecast(int mode,bool force=false){
 }
 inline void forecast_error(int mode,uint32_t seq){
  if(mode<0||mode>2||forecasts[mode].seq!=seq)return;
- auto &c=forecasts[mode];c.pending=false;c.error=true;dirty=true;
+ auto &c=forecasts[mode];c.pending=false;c.error=true;if(screen=="weather")dirty=true;
  ESP_LOGW("facet_ui","Forecast request failed (%s)",forecast_kinds[mode]);
 }
 inline void forecast_result(JsonObjectConst response,int mode,uint32_t seq){
@@ -102,7 +111,7 @@ inline void forecast_result(JsonObjectConst response,int mode,uint32_t seq){
  else if(v.is<const char*>())esphome::json::parse_json(v.as<const char*>(),[&](JsonObject r){decode(r);return true;});
  else decode(response);
  if(next.empty()){forecast_error(mode,seq);return;}
- c.rows.swap(next);c.loaded=esphome::millis();c.pending=false;c.error=false;dirty=true;
+ c.rows.swap(next);c.loaded=esphome::millis();c.pending=false;c.error=false;if(screen=="weather")dirty=true;
  ESP_LOGI("facet_ui","Forecast %s: %u rows",forecast_kinds[mode],(unsigned)c.rows.size());
 }
 
@@ -110,6 +119,9 @@ inline Callback restart_fn,sync_fn,discover_fn,setup_fn,dpp_fn,notice_test_fn;
 inline std::function<void(bool,int)> backlight_fn;
 inline std::function<void(int,int)> sound_fn;
 inline std::function<void(int)> notice_volume_fn;
+inline std::function<void(string)> notice_read_fn;
+inline vector<string> notices;
+inline bool notice_received=false;
 inline Send send_fn;
 inline float tone_saved_volume=1.0f;inline bool tone_saved_mute=false;
 inline uint32_t net_revision=0;
@@ -151,27 +163,8 @@ inline string runtime_duration(){
 }
 inline std::function<vector<std::pair<string,string>>()> discovered_list;inline string chosen_ha;
 inline Callback confirmation;
-struct Flight {string entity,action,value,expected;uint32_t id=0,since=0,done=0;enum Result{NONE,WAIT,ACCEPT,OK,ERROR} result=NONE;} inline flight;
-inline bool reached(const Device &d,const Flight&f){
- if(f.action=="homeassistant.turn_on"||f.action=="climate.turn_on")return d.state=="on"|| (d.kind=="climate"&&d.state!="off"&&d.state!="unknown"&&d.state!="unavailable");
- if(f.action=="homeassistant.turn_off"||f.action=="climate.turn_off")return d.state=="off";
- if(f.action=="cover.open_cover")return d.state=="opening"||d.state=="open";
- if(f.action=="cover.close_cover")return d.state=="closing"||d.state=="closed";
- if(f.action=="cover.open_cover_tilt")return d.tilt==100;
- if(f.action=="cover.close_cover_tilt")return d.tilt==0;
- if(f.action=="climate.set_hvac_mode")return d.state==f.value;
- if(f.action=="climate.set_fan_mode")return d.fanmode==f.value;
- if(f.action=="media_player.media_play")return d.state=="playing";
- if(f.action=="media_player.media_pause")return d.state=="paused";
- float v=std::strtof(f.value.c_str(),nullptr),old=NAN;
- if(f.action=="cover.set_cover_position")old=d.position;
- else if(f.action=="cover.set_cover_tilt_position")old=d.tilt;
- else if(f.action=="climate.set_temperature")old=d.temperature;
- else if(f.action=="light.turn_on")old=d.brightness;
- else if(f.action=="fan.set_percentage")old=d.percentage;
- else if(f.action=="media_player.volume_set")old=d.volume;
- return std::isfinite(old)&&std::abs(old-v)<0.51f;
-}
+struct Flight {string entity,action,value,expected;uint32_t id=0,since=0,done=0;enum Result{NONE,WAIT,ACCEPT,OK,SENT,ERROR,UNCONFIRMED} result=NONE;} inline flight;
+inline bool reached(const Device &d,const Flight&f){return facet_feedback::reached(d,f);}
 inline Device *find(const string&id){for(auto &a:areas)for(auto &d:a.devices)if(d.id==id)return &d;return nullptr;}
 inline Area *area(){for(auto &a:areas)if(a.id==area_id)return &a;return nullptr;}
 inline string fmt(float v,int precision=0,const char *suffix=""){if(!std::isfinite(v))return string("--")+suffix;char b[64];snprintf(b,sizeof(b),"%.*f%s",precision,v,suffix);return b;}
@@ -213,11 +206,30 @@ inline void icon(lv_obj_t*p,const string&key,int x,int y,int size,uint32_t color
 }
 inline void add_box(int x,int y,int w,int h,lv_obj_t *o,Callback click,Callback hold={},std::function<void(int)> drag={}){hit.push_back({x,y,w,h,o,std::move(click),std::move(hold),std::move(drag)});}
 inline void go(const string&s,int num=0){screen=s;page=num;scroll=0;dirty=true;}
+inline void receive_notice(string message){
+ // 500 UTF-8 code points, maximum four bytes per code point. Do not truncate mid-character.
+ if(message.empty()||message.size()>2000)return;
+ size_t points=0;for(unsigned char c:message)if((c&0xc0)!=0x80)++points;
+ if(points>500)return;
+ if(notices.size()>=20){notices.erase(notices.begin());if(screen=="notice"&&page>0)--page;}
+ notices.push_back(std::move(message));notice_received=true;
+ if(screen=="home"||screen=="hub"||screen=="notice")dirty=true;
+}
+inline void open_notices(){notice_received=false;go("notice",std::max(0,(int)notices.size()-1));}
 inline void back();
 inline void head(const string&s,const string&count="",bool allow=true){
  if(allow){icon(content,"back",15,10,38);add_box(0,0,60,60,nullptr,[]{back();});}
- label(content,s,count.empty()?65:74,11,count.empty()?350:332,44,header_font,WHITE,LV_TEXT_ALIGN_CENTER);
- if(!count.empty())label(content,count,408,15,58,34,small,MUTED,LV_TEXT_ALIGN_RIGHT);
+ string right=count;uint32_t color=MUTED;
+ if(right.empty()&&flight.entity==chosen&&(screen=="device"||screen=="cover"||screen=="tilt")){
+  if(flight.result==Flight::WAIT)right="等待中";
+  else if(flight.result==Flight::ACCEPT){auto*d=find(chosen);right=d&&d->kind=="cover"&&(d->state=="opening"||d->state=="closing")?"进行中":"待确认";}
+  else if(flight.result==Flight::OK){right="已确认";color=0xa3e5be;}
+  else if(flight.result==Flight::SENT){right="已发送";color=BLUE;}
+  else if(flight.result==Flight::UNCONFIRMED)right="未确认";
+  else if(flight.result==Flight::ERROR){right="失败";color=0xff938b;}
+ }
+ label(content,s,right.empty()?65:74,11,right.empty()?350:332,44,header_font,WHITE,LV_TEXT_ALIGN_CENTER);
+ if(!right.empty())label(content,right,408,15,58,34,small,color,LV_TEXT_ALIGN_RIGHT);
 }
 inline lv_obj_t *tile(int x,int y,int w,int h,const string&i,const string&t,const string&sub="",uint32_t color=TILE,Callback click={},Callback hold={},uint32_t accent=WHITE){
  auto *o=obj(content,x,y,w,h,color);
@@ -245,8 +257,8 @@ inline int ink_offset(const lv_font_t *f,char c='0'){
  lv_font_glyph_dsc_t gd{};if(!lv_font_get_glyph_dsc(f,&gd,(uint32_t)c,0))return 0;
  return (int)f->line_height-(int)f->base_line-(int)gd.box_h-(int)gd.ofs_y;
 }
-inline void numeric(lv_obj_t*p,const string&s,int x,int y,int w,const lv_font_t*f,uint32_t color=WHITE,lv_text_align_t align=LV_TEXT_ALIGN_LEFT){
- label(p,s,x,y-ink_offset(f),w,f->line_height+3,f,color,align);
+inline lv_obj_t *numeric(lv_obj_t*p,const string&s,int x,int y,int w,const lv_font_t*f,uint32_t color=WHITE,lv_text_align_t align=LV_TEXT_ALIGN_LEFT){
+ return label(p,s,x,y-ink_offset(f),w,f->line_height+3,f,color,align);
 }
 inline void readout(lv_obj_t *p,int cx,int y,int w,const string&v,const string&unit,const lv_font_t *font){
  int a=text_width(v,font),b=text_width(unit,n32);
@@ -275,7 +287,7 @@ inline void tone(int kind=0,bool force=false){
 inline void persist(){pref.save(&settings);}
 inline void act(string id,string service,string key="",string v=""){
  if(!connected||!send_fn)return;
- if(flight.result==Flight::WAIT||flight.result==Flight::ACCEPT)return;
+ if((flight.result==Flight::WAIT||flight.result==Flight::ACCEPT)&&!(flight.entity==id&&(service=="cover.stop_cover"||service=="cover.stop_cover_tilt")))return;
  if(!find(id)||!usable(*find(id)))return;
  flight={id,service,v,"",++serial,esphome::millis(),0,Flight::WAIT};
  dirty=true;send_fn(service,id,key,v,flight.id);
@@ -284,8 +296,8 @@ inline void done(uint32_t seq,bool success){
  if(seq!=flight.id||flight.result!=Flight::WAIT)return;
  if(!success){flight.result=Flight::ERROR;flight.done=esphome::millis();tone(1);}
  else if(flight.action=="button.press"||flight.action=="scene.turn_on"||flight.action=="cover.stop_cover"||flight.action=="cover.stop_cover_tilt"){
-  flight.result=Flight::OK;flight.done=esphome::millis();
- }else{flight.result=Flight::ACCEPT;auto*d=find(flight.entity);if(d&&reached(*d,flight)){flight.result=Flight::OK;flight.done=esphome::millis();}}
+  flight.result=Flight::SENT;flight.done=esphome::millis();
+ }else{flight.result=Flight::ACCEPT;}
  if(sync_fn)sync_fn();dirty=true;
 }
 inline void confirm(const string&title,Callback fn){confirm_title=title;confirmation=std::move(fn);command_view=screen;go("confirm");}
@@ -305,9 +317,12 @@ inline void show_device_tile(const Device&d,int x,int y,int w,int h,bool quick=f
  if(d.kind=="climate"&&usable(d)){auto m=climate_mode(d.state);color=m.color;accent=m.accent;}
  if(!usable(d))color=OFF;
  if(flight.entity==d.id&&flight.result!=Flight::NONE){
-  if(flight.result==Flight::WAIT||flight.result==Flight::ACCEPT){sub="等待 HA 响应";color=ON;}
-  else if(flight.result==Flight::OK){sub=(d.kind=="button"||d.kind=="scene")?"HA 已接受":"执行成功";color=GREEN;k="check";}
-  else{color=RED;sub="未确认或失败";k="x";}
+  if(flight.result==Flight::WAIT){sub="等待 HA 响应";color=ON;}
+  else if(flight.result==Flight::ACCEPT){sub=d.kind=="cover"&&(d.state=="opening"||d.state=="closing")?"进行中":"等待状态";color=ON;}
+  else if(flight.result==Flight::OK){sub="状态已确认";color=GREEN;k="check";}
+  else if(flight.result==Flight::SENT){sub="已发送";color=ON;k="sync";}
+  else if(flight.result==Flight::UNCONFIRMED){sub="未确认";color=GRAY;k="info";}
+  else{color=RED;sub="执行失败";k="x";}
  }
  string id=d.id;tile(x,y,w,h,k,d.name,sub,color,[id,quick]{
   auto*d=find(id);if(!d||!usable(*d))return;
@@ -404,7 +419,7 @@ inline void weather_range(int left,int right,int y){
 }
 inline void render_home(){
  bool warn=connected&&warning_available&&!environment.wtitle.empty()&&environment.wstate!="without_warning"&&environment.wstate!="unavailable";
- numeric(content,clock_text,21,26,215,n103,WHITE);
+ home_clock=numeric(content,clock_text,21,26,215,n103,WHITE);
  string city=environment.city.empty()?"家庭":environment.city;
  const lv_font_t *cf=city_font(city);lv_font_glyph_dsc_t citygd{};int city_y=127;
  if(lv_font_get_glyph_dsc(cf,&citygd,0x5bb6,0)){
@@ -423,6 +438,7 @@ inline void render_home(){
  home_center_metric("thermo",environment.inside,1,"°C",239,73,207);
  home_center_metric("drop",environment.humidity,0,"%",317,73,207);
  home_center_metric("air",environment.co2,0,"ppm",395,73,207);
+ if(!notices.empty()){icon(content,"bell",430,281,34,notice_received?BLUE:MUTED);add_box(415,272,60,48,nullptr,[]{open_notices();});}
 }
 inline void scroll_forecast(int value){
  scroll=std::clamp(value,0,forecast_scroll_max);
@@ -638,13 +654,18 @@ inline void render_modes(Device &d,bool fan){
  auto list=fan?d.fans:d.modes;int n=list.size(),pages=std::max(1,(n+3)/4);page=std::clamp(page,0,pages-1);head(fan?"空调风速":"空调模式",std::to_string(page+1)+"/"+std::to_string(pages));
  for(int j=0;j<4&&page*4+j<n;j++){string v=list[page*4+j],id=d.id;auto m=climate_mode(v);bool selected=fan?d.fanmode==v:d.state==v;tile(12+(j%2)*233,60+(j/2)*130,223,120,fan?"fan":m.icon,mode_label(v),selected?"当前模式":"",fan?TILE:m.color,[id,v,fan]{act(id,fan?"climate.set_fan_mode":"climate.set_hvac_mode",fan?"fan_mode":"hvac_mode",v);go("device");},{},fan?WHITE:m.accent);}
 }
+struct RenderTiming {
+ uint64_t start=esp_timer_get_time();
+ ~RenderTiming(){uint64_t end=esp_timer_get_time();uint32_t us=static_cast<uint32_t>(end-start);++render_count;render_total_us+=us;render_max_us=std::max(render_max_us,us);
+  if(pending_touch_us){uint64_t latency=end-pending_touch_us;if(latency<2000000u){++touch_tree_count;touch_tree_total_us+=latency;touch_tree_max_us=std::max(touch_tree_max_us,(uint32_t)latency);}pending_touch_us=0;}}
+};
 inline void render(){
  if(!initialized||pressed||!root||lv_screen_active()!=root){dirty=true;return;}
- dirty=false;forecast_list=nullptr;forecast_scrollbar=nullptr;forecast_scroll_max=0;lv_obj_clean(content);hit.clear();
+ RenderTiming timing;dirty=false;forecast_list=nullptr;forecast_scrollbar=nullptr;forecast_scroll_max=0;alert_stack=nullptr;alert_scrollbar=nullptr;home_clock=nullptr;lv_obj_clean(content);hit.clear();
  if(screen=="home"){render_home();return;}
  if(screen=="weather"){render_weather();return;}
  if(screen=="net_diag"){render_network();return;}
- if(screen=="hub"){head("家庭","",false);tile(12,60,223,78,"rooms","房间","",TILE,[]{go("rooms");});tile(245,60,223,78,"switch","快捷开关","",TILE,[]{go("quick");});tile(12,145,223,78,"scene","场景","",TILE,[]{go("scenes");});tile(245,145,223,78,"home","3D 家庭","",TILE,[]{go("home3d");});tile(12,230,456,78,"settings","设置","",TILE,[]{go("settings");});}
+ if(screen=="hub"){head("家庭","",false);if(!notices.empty()){icon(content,"bell",428,10,34,notice_received?BLUE:MUTED);add_box(410,0,68,60,nullptr,[]{open_notices();});}tile(12,60,223,78,"rooms","房间","",TILE,[]{go("rooms");});tile(245,60,223,78,"switch","快捷开关","",TILE,[]{go("quick");});tile(12,145,223,78,"scene","场景","",TILE,[]{go("scenes");});tile(245,145,223,78,"home","3D 家庭","",TILE,[]{go("home3d");});tile(12,230,456,78,"settings","设置","",TILE,[]{go("settings");});}
  else if(screen=="home3d"){
   head("3D 家庭");
   // Explicit white quiet zone: at least 32px around a 176px QR matrix.
@@ -761,12 +782,12 @@ inline void render(){
   tile(245,190,223,120,"ha","Native API",connected?"已连接":"未连接",connected?ON:TILE);
  }
  else if(screen=="system_info"){head("设备信息");tile(12,60,456,120,"info","JC3248W535","480 × 320",TILE);tile(12,190,456,120,"server","ESP32-S3","BLE / Wi-Fi",TILE);}
- else if(screen=="firmware"){head("固件信息");tile(12,60,456,248,"download","FACET 0.1.22","ESPHome OTA",TILE);}
+ else if(screen=="firmware"){head("固件信息");tile(12,60,456,248,"download","FACET 0.2.0-beta.1","ESPHome OTA",TILE);}
  else if(screen=="alert"){
   head("天气预警");
   const uint32_t c=warning_color(), bg=c==0xff938b?RED:c==0xffab66?0x673314:c==0xffd36b?0x57400f:0x123b68;
   auto *o=obj(content,12,60,456,248,bg);
-  constexpr int width=416, height=224;
+  constexpr int width=416, height=224;alert_scroll_height=height;
   auto *region=obj(o,16,12,424,height,bg);
   // HA warning text is dynamic Chinese, not the 422-glyph static UI font.
   // Use the full CJK body font for title, description, guidance and source.
@@ -789,7 +810,7 @@ inline void render(){
   total-=10;
   alert_scroll_max=std::max(0,total-height);
   scroll=std::clamp(scroll,0,alert_scroll_max);
-  auto *stack=obj(region,0,-scroll,width,total,bg,true);
+  auto *stack=obj(region,0,-scroll,width,total,bg,true);alert_stack=stack;
   int y=0;
   for(size_t i=0;i<sections.size();++i){
    auto *l=label(stack,sections[i].first,0,y,width,heights[i],alert_font,sections[i].second);
@@ -799,13 +820,22 @@ inline void render(){
    y+=heights[i]+10;
   }
   if(alert_scroll_max>0){const int thumb=std::max(18,height*height/total);
-   obj(o,443,12+(height-thumb)*scroll/alert_scroll_max,3,thumb,c);}
+   alert_scrollbar=obj(o,443,12+(height-thumb)*scroll/alert_scroll_max,3,thumb,c);}
  }
- else if(screen=="notice"){head("通知");tile(12,60,456,248,"bell",notice,"",TILE);}
- if(flight.result!=Flight::NONE&&(screen=="device"||screen=="cover"||screen=="tilt"||screen=="hvac"||screen=="hvac_fan")){
-  // Small top-right status indicator never covers controls.
-  uint32_t c=(flight.result==Flight::OK)?0xa3e5be:(flight.result==Flight::ERROR)?0xff938b:BLUE;icon(content,flight.result==Flight::OK?"check":flight.result==Flight::ERROR?"x":"sync",435,12,28,c);
+ else if(screen=="notice"){
+  bool stored=!notices.empty();page=std::clamp(page,0,std::max(0,(int)notices.size()-1));
+  head("通知",stored?std::to_string(page+1)+"/"+std::to_string(notices.size()):"");
+  string message=stored?notices[page]:notice;
+  if(message.empty())message="暂无通知";
+  auto*card=obj(content,12,60,456,178,TILE);
+  constexpr int height=154,width=416;alert_scroll_height=height;
+  auto*region=obj(card,16,12,424,height,TILE);lv_point_t sz{};lv_text_get_size(&sz,message.c_str(),body,0,2,width,LV_TEXT_FLAG_NONE);
+  int total=std::max(height,(int)sz.y+5);alert_scroll_max=std::max(0,total-height);scroll=std::clamp(scroll,0,alert_scroll_max);
+  alert_stack=obj(region,0,-scroll,width,total,TILE,true);auto*l=label(alert_stack,message,0,0,width,total,body);lv_label_set_long_mode(l,LV_LABEL_LONG_MODE_WRAP);lv_obj_set_style_text_line_space(l,2,0);
+  if(alert_scroll_max){int thumb=std::max(18,height*height/total);alert_scrollbar=obj(card,443,12+(height-thumb)*scroll/alert_scroll_max,3,thumb,BLUE);}
+  if(stored&&connected&&notice_read_fn)tile(12,248,456,60,"sound","播报","",TILE,[message]{if(notice_read_fn)notice_read_fn(message);});
  }
+
 }
 inline void back(){
  if(screen=="room")go("rooms");else if(screen=="device"||screen=="info")go(return_view);
@@ -827,36 +857,43 @@ inline void back(){
  else if(screen=="sound"||screen=="system")go("settings",1);
  else go("settings");
 }
+inline void scroll_alert(int value){
+ scroll=std::clamp(value,0,alert_scroll_max);
+ if(alert_stack)lv_obj_set_y(alert_stack,-scroll);
+ if(alert_scrollbar&&alert_scroll_max>0){const int h=lv_obj_get_height(alert_scrollbar),height=alert_scroll_height;lv_obj_set_y(alert_scrollbar,12+(height-h)*scroll/alert_scroll_max);}
+}
 inline bool pageable(){return screen=="net_diag"||screen=="rooms"||screen=="room"||screen=="quick"||screen=="scenes"||screen=="settings"||screen=="hvac"||screen=="hvac_fan"||screen=="discover";}
 inline void swipe(int dx,int dy){
- if(screen=="alert"&&std::abs(dy)>44&&std::abs(dy)>std::abs(dx)){scroll=std::clamp(scroll-dy,0,alert_scroll_max);dirty=true;return;}
+ if((screen=="alert"||screen=="notice")&&std::abs(dy)>44&&std::abs(dy)>std::abs(dx)){scroll=std::clamp(scroll-dy,0,alert_scroll_max);dirty=true;return;}
  if(screen=="home"||screen=="hub"){
   if(std::abs(dy)>=35&&std::abs(dy)>std::abs(dx)*1.15f){if(screen=="home"&&dy<0)go("hub");else if(screen=="hub"&&dy>0)go("home");}return;
  }
  if(screen=="weather"){if(!weather_overview&&forecast_mode!=2&&std::abs(dy)>std::abs(dx)&&std::abs(dy)>=25){scroll_forecast(scroll-dy);dirty=true;}return;}
  if(std::abs(dx)<44||std::abs(dx)<std::abs(dy)*1.3f)return;
+ if(screen=="notice"){page=std::clamp(page+(dx<0?1:-1),0,std::max(0,(int)notices.size()-1));scroll=0;dirty=true;return;}
  if(pageable()){page=std::max(0,page+(dx<0?1:-1));if(screen=="settings"||screen=="net_diag")page=std::min(1,page);dirty=true;}
 }
 inline void event(lv_event_t*e){
  auto code=lv_event_get_code(e);auto*indev=lv_indev_active();if(!indev)return;lv_point_t p;lv_indev_get_point(indev,&p);uint32_t now=esphome::millis();
- if(code==LV_EVENT_PRESSED){pressed=true;moved=false;px0=p.x;py0=p.y;down_at=now;last_touch=now;hit_index=-1;drag_val=-1;forecast_drag=false;forecast_drag_origin=scroll;wake_only=!screen_awake;
+ if(code==LV_EVENT_PRESSED){pressed=true;moved=false;px0=p.x;py0=p.y;down_at=now;last_touch=now;hit_index=-1;drag_val=-1;forecast_drag=false;alert_drag=false;forecast_drag_origin=scroll;alert_drag_origin=scroll;wake_only=!screen_awake;
   if(wake_only){screen_awake=true;if(backlight_fn)backlight_fn(true,settings.bright);return;}
   for(int j=(int)hit.size()-1;j>=0;j--)if(hit[j].contains(p.x,p.y)){hit_index=j;break;}
   if(hit_index>=0&&hit[hit_index].view&&!hit[hit_index].drag){lv_obj_set_style_border_width(hit[hit_index].view,2,0);lv_obj_set_style_border_color(hit[hit_index].view,lv_color_hex(BLUE),0);}
  }else if(code==LV_EVENT_PRESSING&&pressed){
   if(std::abs(p.x-px0)>10||std::abs(p.y-py0)>10){moved=true;if(hit_index>=0&&hit[hit_index].view&&!hit[hit_index].drag)lv_obj_set_style_border_width(hit[hit_index].view,0,0);}
   if(!wake_only&&screen=="weather"&&forecast_mode!=2&&forecast_list&&py0>=144&&std::abs(p.y-py0)>10&&std::abs(p.y-py0)>std::abs(p.x-px0)){forecast_drag=true;scroll_forecast(forecast_drag_origin-(p.y-py0));}
+  if(!wake_only&&(screen=="alert"||screen=="notice")&&alert_stack&&py0>=60&&(screen!="notice"||py0<238)&&std::abs(p.y-py0)>10&&std::abs(p.y-py0)>std::abs(p.x-px0)){alert_drag=true;scroll_alert(alert_drag_origin-(p.y-py0));}
   if(hit_index>=0&&hit[hit_index].drag&&!wake_only){auto &b=hit[hit_index];drag_val=std::clamp((int)((p.x-b.x-8)*100/std::max(1,b.w-16)),0,100);if(b.view){lv_area_t a;lv_obj_get_coords(lv_obj_get_parent(b.view),&a);int origin=b.x+8-a.x1;lv_obj_set_x(b.view,origin+std::clamp((b.w-16)*drag_val/100,8,b.w-24)-8);}}
  }else if((code==LV_EVENT_RELEASED||code==LV_EVENT_PRESS_LOST)&&pressed){
   pressed=false;last_touch=now;int j=hit_index;hit_index=-1;
   if(j>=0&&hit[j].view&&!hit[j].drag)lv_obj_set_style_border_width(hit[j].view,0,0);
   if(wake_only||code==LV_EVENT_PRESS_LOST){dirty=true;return;}
   if(j>=0&&hit[j].drag&&(moved||now-down_at>=80)){auto fn=hit[j].drag;auto &b=hit[j];int v=std::clamp((int)((p.x-b.x-8)*100/std::max(1,b.w-16)),0,100);if(b.contains(p.x,p.y)){tone();fn(v);dirty=true;}return;}
-  if(forecast_drag){forecast_drag=false;dirty=true;return;}
-  if(moved){swipe(p.x-px0,p.y-py0);return;}
-  if(j>=0&&hit[j].contains(p.x,p.y)&&now-down_at>=80&&now-last_action>=350){
+  if(forecast_drag||alert_drag){forecast_drag=false;alert_drag=false;return;}
+  if(moved){swipe(p.x-px0,p.y-py0);if(dirty)pending_touch_us=esp_timer_get_time();return;}
+  if(j>=0&&hit[j].contains(p.x,p.y)&&now-down_at>=45&&now-last_action>=220){
    auto fn=(now-down_at>=650&&hit[j].hold)?hit[j].hold:hit[j].click;
-   if(fn){last_action=now;tone();fn();}
+   if(fn){last_action=now;if(!(screen=="notice"&&p.y>=248))tone();fn();if(dirty)pending_touch_us=esp_timer_get_time();}
   }
  }
 }
@@ -867,30 +904,69 @@ inline void init(lv_obj_t*screen_obj,const lv_font_t*b,const lv_font_t*s,const l
  pref=esphome::global_preferences->make_preference<LocalSettings>(0x52545317);pref.load(&settings);if(settings.version!=0xF017A001)settings=LocalSettings{};
  favpref=esphome::global_preferences->make_preference<Favorites>(0x52545318);favpref.load(&starred);starred.count=std::min<uint8_t>(48,starred.count);last_touch=esphome::millis();initialized=true;render();
 }
-inline void begin(const string&t){generation=t;pending_catalog.clear();}
-inline void chunk(const string&t,string payload){
- if(t!=generation||payload.size()>8192)return;
+inline bool number_equal(float a,float b){return a==b||(std::isnan(a)&&std::isnan(b));}
+inline bool device_equal(const Device&a,const Device&b){
+ return std::tie(a.id,a.name,a.state,a.kind,a.fanmode,a.modes,a.fans,a.features,a.favorite)==std::tie(b.id,b.name,b.state,b.kind,b.fanmode,b.modes,b.fans,b.features,b.favorite)&&
+ number_equal(a.position,b.position)&&number_equal(a.tilt,b.tilt)&&number_equal(a.temperature,b.temperature)&&number_equal(a.minimum,b.minimum)&&number_equal(a.maximum,b.maximum)&&number_equal(a.step,b.step)&&number_equal(a.brightness,b.brightness)&&number_equal(a.percentage,b.percentage)&&number_equal(a.volume,b.volume);
+}
+inline bool catalog_equal(const vector<Area>&a,const vector<Area>&b){
+ if(a.size()!=b.size())return false;
+ for(size_t i=0;i<a.size();++i){if(a[i].id!=b[i].id||a[i].name!=b[i].name||a[i].devices.size()!=b[i].devices.size())return false;
+  for(size_t j=0;j<a[i].devices.size();++j)if(!device_equal(a[i].devices[j],b[i].devices[j]))return false;}
+ return true;
+}
+inline bool catalog_view(){return screen=="rooms"||screen=="room"||screen=="quick"||screen=="scenes"||screen=="device"||screen=="cover"||screen=="tilt"||screen=="hvac"||screen=="hvac_fan"||screen=="info";}
+inline void begin_catalog(const string&t,int protocol,int chunks){
+ if(catalog_transfer.begin(t,protocol,chunks,esphome::millis())){pending_catalog.clear();pending_devices=0;}
+}
+inline void begin(const string&t){begin_catalog(t,1,0);}
+inline void begin_v2(const string&t,int chunks){begin_catalog(t,2,chunks);}
+inline void chunk_catalog(const string&t,int protocol,int index,string payload){
+ if(!catalog_transfer.can_chunk(t,protocol,index))return;
+ if(payload.size()>8192){catalog_transfer.parsed(false);return;}
  if(!payload.empty()&&payload.back()=='!')payload.pop_back();
- esphome::json::parse_json(payload,[&](JsonObject r){
-  string key=r["id"]|"";if(key.empty())return false;
-  auto it=std::find_if(pending_catalog.begin(),pending_catalog.end(),[&](const Area&a){return a.id==key;});if(it==pending_catalog.end()){if(pending_catalog.size()>=128)return false;pending_catalog.push_back({key,r["name"]|"",{}});it=std::prev(pending_catalog.end());}
-  JsonArray device_rows=r["devices"].as<JsonArray>();for(JsonObject q:device_rows){
-   if(it->devices.size()>=180)break;Device d;d.id=q["id"]|"";d.name=q["name"]|"";d.state=q["state"]|"";d.kind=q["kind"]|"";
-   if(d.id.empty()||d.kind.empty())continue;d.features=q["features"]|0;d.favorite=q["favorite"]|false;
+ bool valid=esphome::json::parse_json(payload,[&](JsonObject r){
+  string key=r["id"]|"",name=r["name"]|"";if(key.empty()||key.size()>128||name.empty()||name.size()>256||!r["devices"].is<JsonArray>())return false;
+  auto it=std::find_if(pending_catalog.begin(),pending_catalog.end(),[&](const Area&a){return a.id==key;});if(it==pending_catalog.end()){if(pending_catalog.size()>=128)return false;pending_catalog.push_back({key,name,{}});it=std::prev(pending_catalog.end());}else if(it->name!=name)return false;
+  JsonArray device_rows=r["devices"].as<JsonArray>();for(JsonVariant row:device_rows){
+   if(it->devices.size()>=180||pending_devices>=1024||!row.is<JsonObject>())return false;
+   auto q=row.as<JsonObject>();Device d;d.id=q["id"]|"";d.name=q["name"]|"";d.state=q["state"]|"";d.kind=q["kind"]|"";
+   if(d.id.empty()||d.id.size()>256||d.kind.empty()||d.name.empty()||d.name.size()>512||d.state.size()>128)return false;
+   for(const auto &a:pending_catalog)for(const auto &other:a.devices)if(other.id==d.id)return false;
+   d.features=q["features"]|0;d.favorite=q["favorite"]|false;
    auto f=[&](const char*k){return q[k].is<float>()?q[k].as<float>():NAN;};
    d.position=f("position");d.tilt=f("tilt");d.temperature=f("temperature");d.brightness=f("brightness");d.percentage=f("percentage");d.volume=f("volume");
    if(std::isfinite(f("min")))d.minimum=f("min");if(std::isfinite(f("max")))d.maximum=f("max");if(std::isfinite(f("step")))d.step=f("step");if(d.step<=0)d.step=1;
    d.fanmode=q["fan_mode"]|"";
-   JsonArray mode_rows=q["modes"].as<JsonArray>();for(const char *v:mode_rows)if(v)d.modes.emplace_back(v);
-   JsonArray fan_rows=q["fans"].as<JsonArray>();for(const char *v:fan_rows)if(v)d.fans.emplace_back(v);
-   it->devices.push_back(std::move(d));
+   JsonArray mode_rows=q["modes"].as<JsonArray>();for(const char *v:mode_rows){if(!v||d.modes.size()>=32||strlen(v)>64)return false;d.modes.emplace_back(v);}
+   JsonArray fan_rows=q["fans"].as<JsonArray>();for(const char *v:fan_rows){if(!v||d.fans.size()>=32||strlen(v)>64)return false;d.fans.emplace_back(v);}
+   it->devices.push_back(std::move(d));++pending_devices;
   }return true;
- });
+ });catalog_transfer.parsed(valid);
 }
-inline void finish(const string&t){if(t!=generation)return;generation.clear();areas.swap(pending_catalog);pending_catalog.clear();if(flight.result==Flight::ACCEPT){auto*d=find(flight.entity);if(d&&reached(*d,flight)){flight.result=Flight::OK;flight.done=esphome::millis();}}dirty=true;ESP_LOGI("facet_ui","Synced %u areas",(unsigned)areas.size());}
+inline void chunk(const string&t,string payload){chunk_catalog(t,1,0,std::move(payload));}
+inline void chunk_v2(const string&t,int index,string payload){chunk_catalog(t,2,index,std::move(payload));}
+inline void finish_catalog(const string&t,int protocol){
+ if(!catalog_transfer.matches(t,protocol))return;
+ if(!catalog_transfer.finish(t,protocol)){++catalogs_rejected;pending_catalog.clear();ESP_LOGW("facet_ui","Catalog rejected, keeping last complete snapshot");return;}
+ bool changed=!catalog_equal(areas,pending_catalog);
+ if(changed){areas.swap(pending_catalog);++catalogs_committed;if(catalog_view())dirty=true;}else ++catalogs_unchanged;
+ pending_catalog.clear();
+ // Even an identical post-command snapshot can confirm the requested state.
+ if(flight.result==Flight::ACCEPT){auto*d=find(flight.entity);if(d&&reached(*d,flight)){flight.result=Flight::OK;flight.done=esphome::millis();if(catalog_view())dirty=true;}}
+ ESP_LOGD("facet_ui","Catalog v%d: %u areas, changed=%d",protocol,(unsigned)areas.size(),changed);
+}
+inline void finish(const string&t){finish_catalog(t,1);}
+inline void finish_v2(const string&t){finish_catalog(t,2);}
+inline bool context_equal(const Home&a,const Home&b){
+ return std::tie(a.weather_id,a.pressure_unit,a.wind_unit,a.visibility_unit,a.city,a.condition,a.wtitle,a.wtext,a.wguide,a.wsender,a.wissued,a.wcolor,a.wtype,a.wstate,a.mesh_state,a.mesh_devices,a.mesh_sessions)==std::tie(b.weather_id,b.pressure_unit,b.wind_unit,b.visibility_unit,b.city,b.condition,b.wtitle,b.wtext,b.wguide,b.wsender,b.wissued,b.wcolor,b.wtype,b.wstate,b.mesh_state,b.mesh_devices,b.mesh_sessions)&&
+ number_equal(a.high,b.high)&&number_equal(a.low,b.low)&&number_equal(a.pressure,b.pressure)&&number_equal(a.out_humidity,b.out_humidity)&&number_equal(a.wind,b.wind)&&number_equal(a.visibility,b.visibility)&&number_equal(a.outside,b.outside)&&number_equal(a.co2,b.co2);
+}
+inline bool context_view(){return screen=="home"||screen=="weather"||screen=="alert"||screen=="mesh"||screen=="mijia"||screen=="mesh_diag";}
 inline void context(string payload){
  if(!payload.empty()&&payload.back()=='!')payload.pop_back();if(payload.size()>8192)return;
  esphome::json::parse_json(payload,[](JsonObject r){
+  Home prior=environment;bool prior_warning=warning_available;
   string weather_id=r["weather_id"]|"";
   if(weather_id!=environment.weather_id){environment.weather_id=weather_id;for(auto &c:forecasts)c=ForecastCache{};}
   auto val=[&](const char*k){return r[k].is<float>()?r[k].as<float>():NAN;};
@@ -898,18 +974,18 @@ inline void context(string payload){
   environment.pressure_unit=r["pressure_unit"]|"";environment.wind_unit=r["wind_speed_unit"]|"";environment.visibility_unit=r["visibility_unit"]|"";
   environment.city=r["city"]|"";environment.condition=r["condition"]|"";
   if(r["outside"].is<float>())environment.outside=r["outside"].as<float>();else environment.outside=NAN;
-  if(r["co2"].is<float>())environment.co2=r["co2"].as<float>();else environment.co2=NAN;
+  if(r["co2"].is<float>())environment.co2=r["co2"].as<float>();else if(r.containsKey("co2"))environment.co2=NAN;
   environment.wstate=r["wstate"]|"";environment.wtitle=r["title"]|"";environment.wtext=r["text"]|"";environment.wguide=r["instruction"]|"";environment.wsender=r["sender"]|"";environment.wissued=r["issued"]|"";environment.wcolor=r["color"]|"";environment.wtype=r["type"]|"";
-  environment.mesh_state=r["mesh_state"]|"";environment.mesh_devices=r["mesh_devices"]|-1;environment.mesh_sessions=r["mesh_sessions"]|-1;warning_available=!environment.wstate.empty()&&environment.wstate!="unavailable"&&environment.wstate!="unknown";dirty=true;return true;
+  environment.mesh_state=r["mesh_state"]|"";environment.mesh_devices=r["mesh_devices"]|-1;environment.mesh_sessions=r["mesh_sessions"]|-1;warning_available=!environment.wstate.empty()&&environment.wstate!="unavailable"&&environment.wstate!="unknown";if((!context_equal(prior,environment)||prior_warning!=warning_available)&&context_view())dirty=true;return true;
  });
 }
 inline void tick(bool conn,bool wlan,float inside,float humidity,float co2,const string&addr,const string&name,const string&host,int year,int month,int day,int weekday,int hour,int minute){
  bool changed=conn!=connected||wlan!=wifi||addr!=ip||name!=disco_name||host!=disco_host;if(!conn)warning_available=false;connected=conn;wifi=wlan;ip=addr;disco_name=name;disco_host=host;
- auto setnum=[&](float&dst,float v){if(std::isfinite(dst)!=std::isfinite(v)||(std::isfinite(v)&&std::abs(dst-v)>.05f)){dst=v;changed=true;}};
+ auto setnum=[&](float&dst,float v){if(std::isfinite(dst)!=std::isfinite(v)||(std::isfinite(v)&&std::abs(dst-v)>.05f)){dst=v;if(screen=="home")changed=true;}};
  setnum(environment.inside,inside);setnum(environment.humidity,humidity);if(std::isfinite(co2))setnum(environment.co2,co2);
- if(year>=2020){char b[32];snprintf(b,sizeof(b),"%02d:%02d",hour,minute);string t=b;if(clock_text!=t){clock_text=t;changed=true;}
+ if(year>=2020){char b[32];snprintf(b,sizeof(b),"%02d:%02d",hour,minute);string t=b;if(clock_text!=t){clock_text=t;if(screen=="home"){if(home_clock&&!dirty&&!pressed&&screen_awake&&lv_screen_active()==root)lv_label_set_text(home_clock,clock_text.c_str());else changed=true;}}
   static const char*days[]={"","周日","周一","周二","周三","周四","周五","周六"};snprintf(b,sizeof(b),"%04d年%02d月%02d日",year,month,day);string date=string(b)+" · "+days[std::clamp(weekday,1,7)];
-  if(date!=date_text){date_text=date;lunar_text=facet_lunar::get(year,month,day);changed=true;}}
+  if(date!=date_text){date_text=date;lunar_text=facet_lunar::get(year,month,day);if(screen=="home")changed=true;}}
  uint32_t now=esphome::millis();
  if(screen=="net_diag"){auto revision=facet_network::get().revision;if(revision!=net_revision){net_revision=revision;changed=true;}}
  if((screen=="mesh"||screen=="ble"||screen=="ble_info"||screen=="mesh_diag"||screen=="system_status")&&now-status_poll>=1500u){
@@ -917,9 +993,12 @@ inline void tick(bool conn,bool wlan,float inside,float humidity,float co2,const
   if(b.scan!=ble_status.scan||b.active_scan!=ble_status.active_scan||b.active_gatt!=ble_status.active_gatt||b.subscribed!=ble_status.subscribed||b.available!=ble_status.available||screen=="system_status")changed=true;
   ble_status=b;
  }
- if((flight.result==Flight::WAIT||flight.result==Flight::ACCEPT)&&now-flight.since>10000){flight.result=Flight::ERROR;flight.done=now;tone(1);changed=true;}
- if((flight.result==Flight::OK||flight.result==Flight::ERROR)&&now-flight.done>1800){flight=Flight{};changed=true;}
- for(auto &c:forecasts)if(c.pending&&now-c.started>15000u){c.pending=false;c.error=true;changed=true;}
+ if(catalog_transfer.expire(now)){pending_catalog.clear();++catalogs_rejected;}
+ uint32_t wait_limit=(flight.result==Flight::ACCEPT&&flight.action.rfind("cover.",0)==0)?45000u:10000u;
+ if((flight.result==Flight::WAIT||flight.result==Flight::ACCEPT)&&now-flight.since>wait_limit){flight.result=Flight::UNCONFIRMED;flight.done=now;if(catalog_view())changed=true;}
+ if((flight.result==Flight::OK||flight.result==Flight::ERROR||flight.result==Flight::SENT||flight.result==Flight::UNCONFIRMED)&&now-flight.done>2500){flight=Flight{};if(catalog_view())changed=true;}
+ if(now-render_last_report>=30000u){render_last_report=now;ESP_LOGI("facet_perf","renders=%u avg_us=%u max_us=%u catalog_changed=%u unchanged=%u rejected=%u gesture_tree_count=%u gesture_tree_avg_us=%u gesture_tree_max_us=%u psram_free=%u",(unsigned)render_count,(unsigned)(render_count?render_total_us/render_count:0),(unsigned)render_max_us,(unsigned)catalogs_committed,(unsigned)catalogs_unchanged,(unsigned)catalogs_rejected,(unsigned)touch_tree_count,(unsigned)(touch_tree_count?touch_tree_total_us/touch_tree_count:0),(unsigned)touch_tree_max_us,(unsigned)heap_caps_get_free_size(MALLOC_CAP_SPIRAM));render_count=render_max_us=0;render_total_us=0;catalogs_committed=catalogs_unchanged=catalogs_rejected=0;touch_tree_count=touch_tree_max_us=0;touch_tree_total_us=0;}
+ for(auto &c:forecasts)if(c.pending&&now-c.started>15000u){c.pending=false;c.error=true;if(screen=="weather")changed=true;}
  if(screen=="weather"&&!weather_overview&&connected&&(changed||forecasts[forecast_mode].rows.empty())&&!forecasts[forecast_mode].pending&&!forecasts[forecast_mode].error)request_forecast(forecast_mode);
  uint32_t seconds=settings.sleep_code==0?30:settings.sleep_code==1?60:settings.sleep_code==2?300:0;
  if(seconds&&screen_awake&&!pressed&&now-last_touch>seconds*1000u&&lv_screen_active()==root){screen_awake=false;if(backlight_fn)backlight_fn(false,0);}

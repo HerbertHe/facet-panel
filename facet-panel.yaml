@@ -9,12 +9,14 @@ esphome:
   name_add_mac_suffix: true
   project:
     name: facethome.facet-panel
-    version: 0.1.22
+    version: 0.2.0-beta.1
   min_version: 2026.11.2
   includes:
   - facet_discovery.h
   - facet_lunar.h
   - facet_network.h
+  - facet_catalog.h
+  - facet_feedback.h
   - facet_ui.h
   - facet_compact_font_reader.h
   - facet_compact_font_target.h
@@ -350,6 +352,7 @@ esphome:
         facet_ui::forecast_fn=[](std::string entity,std::string kind,int mode,uint32_t seq){id(facet_forecast).execute(entity,kind,mode,(int)seq);};
         facet_ui::restart_fn=[](){id(restart_button).press();};
         facet_ui::sync_fn=[](){id(facet_sync).execute();};
+        facet_ui::notice_read_fn=[](std::string message){id(facet_notice_read).execute(message);};
         facet_ui::discover_fn=[](){facet_discovery::start();};
         facet_ui::discovered_list=[](){return facet_discovery::list();};
         facet_ui::setup_fn=[](){id(facet_open_setup).execute();};
@@ -364,8 +367,8 @@ esphome:
         facet_ui::backlight_fn(true,facet_ui::settings.bright);
         if(id(weather_target).has_entity_id()){
          auto *server=esphome::api::global_api_server;
-         server->subscribe_home_assistant_state(id(weather_target).entity_id().c_str(),"temperature",[](esphome::StringRef v){auto f=parse_number<float>(v.c_str());if(f.has_value()){facet_ui::environment.outside=*f;facet_ui::dirty=true;}});
-         server->subscribe_home_assistant_state(id(weather_target).entity_id().c_str(),nullptr,[](esphome::StringRef v){facet_ui::environment.condition=v.str();facet_ui::dirty=true;});
+         server->subscribe_home_assistant_state(id(weather_target).entity_id().c_str(),"temperature",[](esphome::StringRef v){auto f=parse_number<float>(v.c_str());if(f.has_value()&&!facet_ui::number_equal(facet_ui::environment.outside,*f)){facet_ui::environment.outside=*f;if(facet_ui::context_view())facet_ui::dirty=true;}});
+         server->subscribe_home_assistant_state(id(weather_target).entity_id().c_str(),nullptr,[](esphome::StringRef v){if(facet_ui::environment.condition!=v.str()){facet_ui::environment.condition=v.str();if(facet_ui::context_view())facet_ui::dirty=true;}});
         }
         facet_discovery::start();
     - delay: 1s
@@ -496,6 +499,29 @@ api:
       token: string
     then:
     - lambda: !lambda 'facet_ui::finish(token);'
+  - action: catalog_begin_v2
+    variables:
+      token: string
+      chunks: int
+    then:
+    - lambda: !lambda 'facet_ui::begin_v2(token,chunks);'
+  - action: catalog_chunk_v2
+    variables:
+      token: string
+      index: int
+      payload: string
+    then:
+    - lambda: !lambda 'facet_ui::chunk_v2(token,index,payload);'
+  - action: catalog_finish_v2
+    variables:
+      token: string
+    then:
+    - lambda: !lambda 'facet_ui::finish_v2(token);'
+  - action: show_notice_v2
+    variables:
+      message: string
+    then:
+    - lambda: !lambda 'facet_ui::receive_notice(message);'
   - action: panel_context
     variables:
       payload: string
@@ -2686,6 +2712,10 @@ font:
   - ？
   - 宣
   - 州
+  - 况
+  - 实
+  - 维
+  - 进
 - file: assets/font/FacetCN.otf
   id: font_body
   size: 23
@@ -3114,6 +3144,10 @@ font:
   - ？
   - 宣
   - 州
+  - 况
+  - 实
+  - 维
+  - 进
 - file: assets/font/BarlowCondensed_400Regular.ttf
   id: num18
   size: 18
@@ -3522,9 +3556,19 @@ script:
       then:
       - homeassistant.event:
           event: esphome.facet_catalog_request
-      - delay: 2s
-      - homeassistant.event:
-          event: esphome.facet_catalog_request
+          data:
+            panel: !lambda 'return esphome::App.get_name();'
+            protocol: '2'
+- id: facet_notice_read
+  mode: single
+  parameters:
+    message: string
+  then:
+  - homeassistant.event:
+      event: esphome.facet_notice_read
+      data:
+        panel: !lambda 'return esphome::App.get_name();'
+        message: !lambda 'return message;'
 - id: facet_command
   mode: parallel
   max_runs: 3
@@ -3689,7 +3733,7 @@ script:
           timeout: 1500ms
       - lambda: !lambda 'id(facet_speaker).set_volume(facet_ui::tone_saved_volume);id(facet_speaker).set_mute_state(facet_ui::tone_saved_mute);'
 interval:
-- interval: 150ms
+- interval: 40ms
   then:
   - lambda: !lambda |2
 

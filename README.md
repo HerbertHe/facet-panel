@@ -2,7 +2,7 @@
 
 A local-first Home Assistant touchscreen for the **Guition JC3248W535 ESP32-S3** development board (3.5-inch, 320 × 480 native, 480 × 320 landscape). Built with ESPHome and LVGL; inspired by the clean, square Metro tile design.
 
-[中文说明](README.zh-CN.md) · [Hardware and wiring](docs/hardware.md) · [Third-party notices](THIRD_PARTY.md)
+[中文说明](README.zh-CN.md) · [Hardware and wiring](docs/hardware.md) · [FACET Manager (HACS)](https://github.com/HerbertHe/ha-facet-panel) · [Protocol v2](docs/manager-protocol.md) · [Third-party notices](THIRD_PARTY.md)
 
 ## Preview
 
@@ -54,10 +54,12 @@ See the [manufacturer specification](https://www.guition.com/icms/upload/fb08194
    For a virtual environment: `python3 -m venv .venv`, activate it, then `pip install -r requirements-dev.txt`. The generated YAML, compact font and image assets are already included; no generator is required for a normal build. See [secrets.example.yaml](secrets.example.yaml) for the expected keys.
 3. Connect the board over USB, select the correct serial device and run `esphome run facet-panel.yaml`. Back up the original firmware first if needed. Do not flash an unrelated board. Configure Wi-Fi using Improv, DPP (compatible client) or the device's own setup AP; the AP QR uses your generated credentials.
 4. In Home Assistant, add the discovered ESPHome device (or enter its mDNS hostname), supply the Native API encryption key from your local secrets and grant permission for the device to call Home Assistant actions. Use the ESPHome configuration wizard to bind weather/environment entities where available.
-5. Install the companion package below for automatic area, scene, HAIR, weather context and warning synchronization.
+5. Install [FACET Manager](https://github.com/HerbertHe/ha-facet-panel) for configurable room/device selection, scenes, HAIR buttons, weather context and notifications, or use the legacy package below. Do not enable both catalog sources.
 6. For subsequent OTA updates, retain the same private secrets and device identity, then run `esphome upload facet-panel.yaml --device <your-device>.local`. Never use the example credentials or share a compiled firmware containing real keys/passwords.
 
 ### Home Assistant companion
+
+The paired [ha-facet-panel](https://github.com/HerbertHe/ha-facet-panel) project is a HACS integration and admin management panel. Firmware renders a curated HA catalog over encrypted Native API; Manager owns configuration and notification routing. Use firmware **0.2.0-beta.1** with a Manager version supporting catalog protocol v2. See the [shared protocol and migration notes](docs/manager-protocol.md). The beta is compatible with the previous YAML companion before the first successful v2 snapshot, but configure only one active source. No new Docker service, private credentials or SD card is needed.
 
 The included [package](home-assistant/facet_rooms.yaml) discovers entities by HA areas and sends a read-only catalog snapshot to the panel. In HA Developer Tools → Actions, locate an action such as `esphome.facet_panel_abcdef_catalog_begin`. Edit the package's `panel_prefix` to `facet_panel_abcdef` (your own actual prefix; omit `esphome.` and `_catalog_begin`). Copy the file into your HA packages directory and enable packages if not already enabled:
 
@@ -85,9 +87,12 @@ python tests/render_assets_check.py
 python tests/alert_font_check.py
 python tests/font_optimization_check.py
 c++ -std=c++17 tests/lunar_test.cpp -o /tmp/facet-lunar-test && /tmp/facet-lunar-test
+c++ -std=c++17 tests/catalog_test.cpp -o /tmp/facet-catalog-test && /tmp/facet-catalog-test
 ```
 
 ### Performance
+
+The 0.2.0 beta reduces redundant full catalog requests, suppresses no-change rebuilds, updates clock and scrolled content incrementally, and coalesces LVGL dirty rectangles before transmitting a full frame required by the LCD. The firmware records actual render and transfer measurements (`facet_perf`, `facet_lcd`) for hardware profiling; frame-rate/latency gains must be measured on a physical board. Catalog v2 transactions are validated before replacement, and feedback distinguishes sent, confirmed HA state, and unconfirmed results. This beta is not yet a 1.0 release.
 
 On the original board, the 0.1.22 implementation occupied about 4.01 MB of the 8.13 MB app partition (49.4%). The 7,592-glyph body font is stored in a 1.14 MB indexed block-DEFLATE stream; decoded glyphs are cached in PSRAM. The target boot test verified a representative 12-glyph sample with zero decoder errors. The sanitized public configuration was independently built successfully with ESPHome 2026.11.2 (4,012,935 bytes app Flash, 49.4%; 53.1% static RAM). Local builds may vary. Screen appearance, physical appliance response and all board variants are not claimed to be verified.
 
