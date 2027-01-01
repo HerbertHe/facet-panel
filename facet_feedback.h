@@ -4,6 +4,12 @@
 #include <string>
 
 namespace facet_feedback {
+// HA button and scene state is a last-action timestamp, not an on/off state.
+// The curated catalog may include an available action that has never been used.
+inline bool usable(const std::string &kind,const std::string &state,bool connected){
+ if(!connected||state.empty()||state=="unavailable")return false;
+ return state!="unknown"||kind=="button"||kind=="scene";
+}
 // Compare the current HA-reported state to the requested terminal result. This
 // confirms HA state, not physical execution for assumed-state devices.
 template<class Device,class Flight> bool reached(const Device &d,const Flight &f){

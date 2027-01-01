@@ -168,7 +168,7 @@ inline bool reached(const Device &d,const Flight&f){return facet_feedback::reach
 inline Device *find(const string&id){for(auto &a:areas)for(auto &d:a.devices)if(d.id==id)return &d;return nullptr;}
 inline Area *area(){for(auto &a:areas)if(a.id==area_id)return &a;return nullptr;}
 inline string fmt(float v,int precision=0,const char *suffix=""){if(!std::isfinite(v))return string("--")+suffix;char b[64];snprintf(b,sizeof(b),"%.*f%s",precision,v,suffix);return b;}
-inline bool usable(const Device &d){return connected && d.state!="unavailable"&&d.state!="unknown"&&!d.state.empty();}
+inline bool usable(const Device &d){return facet_feedback::usable(d.kind,d.state,connected);}
 inline string mode_label(const string &m){if(m=="cool")return "制冷";if(m=="heat")return "制热";if(m=="dry")return "除湿";if(m=="fan_only")return "送风";if(m=="heat_cool"||m=="auto")return "自动";if(m=="off")return "关闭";if(m=="low")return "低风";if(m=="medium")return "中风";if(m=="high")return "高风";return m.empty()?"--":m;}
 struct Mode {string icon;uint32_t color,accent;};
 inline Mode climate_mode(const string&m){
@@ -782,7 +782,7 @@ inline void render(){
   tile(245,190,223,120,"ha","Native API",connected?"已连接":"未连接",connected?ON:TILE);
  }
  else if(screen=="system_info"){head("设备信息");tile(12,60,456,120,"info","JC3248W535","480 × 320",TILE);tile(12,190,456,120,"server","ESP32-S3","BLE / Wi-Fi",TILE);}
- else if(screen=="firmware"){head("固件信息");tile(12,60,456,248,"download","FACET 0.2.0-beta.1","ESPHome OTA",TILE);}
+ else if(screen=="firmware"){head("固件信息");tile(12,60,456,248,"download","FACET 0.2.0-beta.2","ESPHome OTA",TILE);}
  else if(screen=="alert"){
   head("天气预警");
   const uint32_t c=warning_color(), bg=c==0xff938b?RED:c==0xffab66?0x673314:c==0xffd36b?0x57400f:0x123b68;

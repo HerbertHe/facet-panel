@@ -19,6 +19,18 @@ int main(){
  assert(t.begin("v2-f",2,2,100));assert(!t.can_chunk("v2-e",2,0));assert(t.can_chunk("v2-f",2,0));t.parsed(true);assert(t.can_chunk("v2-f",2,1));t.parsed(true);assert(t.finish("v2-f",2));assert(t.v2_preferred());
  assert(!t.begin("legacy",1,0,100));assert(t.begin("empty",2,0,100));assert(t.finish("empty",2));
  assert(t.begin("wrap",2,1,0xfffffff0u));assert(!t.expire(20));assert(t.expire(30000));
+ // Available but never-pressed HAIR buttons/scenes remain actionable; unknown
+ // stateful devices and explicitly unavailable or disconnected entities do not.
+ for(const auto *kind:{"button","scene"}){
+  assert(facet_feedback::usable(kind,"unknown",true));assert(facet_feedback::usable(kind,"2027-01-01T00:00:00Z",true));
+  assert(!facet_feedback::usable(kind,"unavailable",true));assert(!facet_feedback::usable(kind,"unknown",false));assert(!facet_feedback::usable(kind,"",true));
+ }
+ for(const auto *kind:{"light","switch","cover","climate","fan","media_player","input_boolean"}){
+  assert(!facet_feedback::usable(kind,"unknown",true));assert(!facet_feedback::usable(kind,"unavailable",true));assert(facet_feedback::usable(kind,"off",true));assert(!facet_feedback::usable(kind,"off",false));
+ }
+ Device unknown_action;unknown_action.kind="button";unknown_action.state="unknown";
+ assert(!facet_feedback::reached(unknown_action,Flight{"button.press",""}));
+ unknown_action.kind="scene";assert(!facet_feedback::reached(unknown_action,Flight{"scene.turn_on",""}));
  Device d;d.state="opening";d.position=50;assert(!facet_feedback::reached(d,Flight{"cover.open_cover",""}));
  d.position=100;assert(!facet_feedback::reached(d,Flight{"cover.set_cover_position","100"}));d.state="open";assert(facet_feedback::reached(d,Flight{"cover.open_cover",""}));
  d.position=50;assert(!facet_feedback::reached(d,Flight{"cover.open_cover",""}));d.state="closed";d.position=0;assert(facet_feedback::reached(d,Flight{"cover.close_cover",""}));

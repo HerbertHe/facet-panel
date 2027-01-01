@@ -16,7 +16,7 @@ L=lambda s:Tag(s,'!lambda')
 def load(s):return yaml.load(s,Loader=Loader)
 old=load(P.joinpath('reference-v016.yaml').read_text())
 new={k:old[k] for k in ['substitutions','esphome','esp32','psram','logger','api','ota','wifi','captive_portal','improv_serial','mdns','esp32_ble_tracker','bluetooth_proxy','external_components','display','i2c','touchscreen','output','light','switch','sensor','text_sensor','time','button','i2s_audio','speaker','media_player']}
-new['esphome']['project']['version']='0.2.0-beta.1'
+new['esphome']['project']['version']='0.2.0-beta.2'
 new['substitutions']['home3d_url']='http://homeassistant.local:8099/'
 new['esphome']['includes']=['facet_discovery.h','facet_lunar.h','facet_network.h','facet_catalog.h','facet_feedback.h','facet_ui.h','facet_compact_font_reader.h','facet_compact_font_target.h','facet_compact_font_data.h','facet_compact_font.h']
 new['touchscreen'].pop('on_touch',None)

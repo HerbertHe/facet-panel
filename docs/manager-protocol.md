@@ -1,6 +1,6 @@
 # FACET Manager / firmware protocol v2
 
-Firmware `0.2.0-beta.1` implements the second catalog protocol plus the legacy v1 actions. The companion [ha-facet-panel](https://github.com/HerbertHe/ha-facet-panel) manages entity selection, labels, room grouping, sorting, favorites and optional notifications in Home Assistant. No new HTTP listener, extra token, Docker service or SD storage is required. Native API encryption and the per-device permission to call HA actions/events remain required.
+Firmware `0.2.0-beta.1` introduced the second catalog protocol plus the legacy v1 actions. `0.2.0-beta.2` allows curated scenes and buttons that have never been activated (HA state `unknown`) while still rejecting unavailable/disconnected entities and unknown stateful controls. The companion [ha-facet-panel](https://github.com/HerbertHe/ha-facet-panel) manages entity selection, labels, room grouping, sorting, favorites and optional notifications in Home Assistant. No new HTTP listener, extra token, Docker service or SD storage is required. Native API encryption and the per-device permission to call HA actions/events remain required.
 
 ## Catalog synchronization
 
