@@ -1,0 +1,102 @@
+# FACET companion package. The ! suffix preserves JSON as string in HA templates.
+# Only HAIR buttons are discoverable; commands are never fired by synchronization.
+automation:
+- id: facet_panel_area_catalog
+  alias: FACET - sync Home Assistant rooms
+  mode: single
+  max_exceeded: silent
+  triggers:
+  - trigger: homeassistant
+    event: start
+  - trigger: time_pattern
+    seconds: /30
+  - trigger: event
+    event_type: esphome.facet_catalog_request
+  actions:
+  - variables:
+      # Replace facet_panel_example with your ESPHome action prefix (omit esphome.).
+      panel_prefix: facet_panel_example
+      token: '{{ now().timestamp() | string }}'
+      supported: [light, switch, fan, cover, climate, scene, media_player, input_boolean]
+      hair_buttons: "{{ integration_entities('hair') | select('match', '^button\\.') | list }}"
+      area_list: "{{ (areas() | list) + ['__unassigned__'] }}"
+      weather_ids: "{{ states.weather | map(attribute='entity_id') | list }}"
+      qweather: "{{ weather_ids | select('search', 'qweather_pro') | list }}"
+      weather_id: "{{ (qweather or weather_ids or ['']) | first }}"
+      temperature_ids: "{{ states.sensor | map(attribute='entity_id') | select('search','qweather_pro') | select('search','real_time_temperature') | list }}"
+      temperature_id: "{{ (temperature_ids | select('search', weather_id.split('.')[1].replace('_weather','')) | list | first | default('')) if weather_id and 'qweather_pro' in weather_id else '' }}"
+      warning_ids: "{{ states.sensor | map(attribute='entity_id') | select('search','qweather_pro') | select('search','weather_warnings') | list }}"
+      warning_id: "{{ warning_ids | first | default('') }}"
+      mesh_ids: "{{ integration_entities('esphome_xiaomi_mesh') | select('search','active_gatt_proxy') | list }}"
+      mesh_id: "{{ mesh_ids | first | default('') }}"
+  - action: "{{ 'esphome.' ~ panel_prefix ~ '_panel_context' }}"
+    continue_on_error: true
+    data:
+      payload: >-
+        {{ {'city': state_attr(weather_id,'city') or '',
+            'weather_id': weather_id,
+            'high': state_attr(temperature_id,'max_temp') if temperature_id else none,
+            'low': state_attr(temperature_id,'min_temp') if temperature_id else none,
+            'pressure': state_attr(weather_id,'pressure') if weather_id else none,
+            'out_humidity': state_attr(weather_id,'humidity') if weather_id else none,
+            'wind_speed': state_attr(weather_id,'wind_speed') if weather_id else none,
+            'visibility': state_attr(weather_id,'visibility') if weather_id else none,
+            'pressure_unit': state_attr(weather_id,'pressure_unit') or 'hPa' if weather_id else '',
+            'wind_speed_unit': state_attr(weather_id,'wind_speed_unit') or 'km/h' if weather_id else '',
+            'visibility_unit': state_attr(weather_id,'visibility_unit') or 'km' if weather_id else '',
+            'condition': states(weather_id) if weather_id else '',
+            'outside': state_attr(weather_id,'temperature') if weather_id else none,
+            'wstate': states(warning_id) if warning_id else '',
+            'title': (state_attr(warning_id,'title') or '')[:240] if warning_id else '',
+            'text': (state_attr(warning_id,'text') or '')[:1000] if warning_id else '',
+            'instruction': (state_attr(warning_id,'instruction') or '')[:650] if warning_id else '',
+            'sender': state_attr(warning_id,'sender') or '' if warning_id else '',
+            'issued': state_attr(warning_id,'issued') or '' if warning_id else '',
+            'color': state_attr(warning_id,'color') or '' if warning_id else '',
+            'type': state_attr(warning_id,'type_name') or '' if warning_id else '',
+            'mesh_state': states(mesh_id) if mesh_id else '',
+            'mesh_devices': state_attr(mesh_id,'mesh_device_count') if mesh_id else none,
+            'mesh_sessions': state_attr(mesh_id,'gatt_sessions_count') if mesh_id else none} | to_json(ensure_ascii=False) }}!
+  - action: "{{ 'esphome.' ~ panel_prefix ~ '_catalog_begin' }}"
+    data:
+      token: '{{ token }}'
+  - repeat:
+      for_each: '{{ area_list }}'
+      sequence:
+      - variables:
+          area_key: '{{ repeat.item }}'
+          room_name: "{{ '未分区' if area_key == '__unassigned__' else area_name(area_key) }}"
+          room_entities: >-
+            {% set ns = namespace(items=[]) %}
+            {% set candidates = states | map(attribute='entity_id') | list if area_key == '__unassigned__' else area_entities(area_key) %}
+            {% for e in candidates | sort %}
+              {% set domain = e.split('.')[0] %}
+              {% if (domain in supported or e in hair_buttons)
+                and not e.startswith('light.' ~ panel_prefix ~ '_')
+                and not e.startswith('media_player.' ~ panel_prefix ~ '_')
+                and ((area_key == '__unassigned__' and not area_id(e)) or area_id(e) == area_key) %}
+                {% set brightness = state_attr(e,'brightness') %}
+                {% set ns.items = ns.items + [
+                  {'id':e, 'name':state_attr(e,'friendly_name') or e, 'state':states(e),
+                    'kind':domain,'features':state_attr(e,'supported_features') | int(0),
+                    'position':state_attr(e,'current_position'),'tilt':state_attr(e,'current_tilt_position'),
+                    'temperature':state_attr(e,'temperature'),'min':state_attr(e,'min_temp'),
+                    'max':state_attr(e,'max_temp'),'step':state_attr(e,'target_temp_step'),
+                    'brightness': (brightness / 255 * 100) | round(0) if brightness is number else none,
+                    'percentage':state_attr(e,'percentage'),'volume':state_attr(e,'volume_level'),
+                    'fan_mode':state_attr(e,'fan_mode') or '',
+                    'modes':state_attr(e,'hvac_modes') or [],'fans':state_attr(e,'fan_modes') or []}
+                  ] %}
+              {% endif %}
+            {% endfor %}
+            {{ ns.items }}
+      - repeat:
+          for_each: '{{ (room_entities | batch(6) | list) or [[]] }}'
+          sequence:
+          - action: "{{ 'esphome.' ~ panel_prefix ~ '_catalog_chunk' }}"
+            data:
+              token: '{{ token }}'
+              payload: "{{ {'id':area_key, 'name':room_name, 'devices':repeat.item} | to_json(ensure_ascii=False) }}!"
+  - action: "{{ 'esphome.' ~ panel_prefix ~ '_catalog_finish' }}"
+    data:
+      token: '{{ token }}'

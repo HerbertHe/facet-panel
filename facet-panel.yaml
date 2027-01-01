@@ -1,0 +1,3698 @@
+substitutions:
+  timezone: Asia/Shanghai
+  device_name: facet-panel
+  friendly_name: FACET Panel
+  home3d_url: "http://homeassistant.local:8099/"
+esphome:
+  name: ${device_name}
+  friendly_name: ${friendly_name}
+  name_add_mac_suffix: true
+  project:
+    name: facethome.facet-panel
+    version: 0.1.22
+  min_version: 2026.11.2
+  includes:
+  - facet_discovery.h
+  - facet_lunar.h
+  - facet_network.h
+  - facet_ui.h
+  - facet_compact_font_reader.h
+  - facet_compact_font_target.h
+  - facet_compact_font_data.h
+  - facet_compact_font.h
+  on_boot:
+  - priority: -100
+    then:
+    - lambda: !lambda |
+        facet_ui::icons["air_22"]=id(i_air_22).get_lv_image_dsc();
+        facet_ui::icons["air_27"]=id(i_air_27).get_lv_image_dsc();
+        facet_ui::icons["air_34"]=id(i_air_34).get_lv_image_dsc();
+        facet_ui::icons["air_44"]=id(i_air_44).get_lv_image_dsc();
+        facet_ui::icons["air_48"]=id(i_air_48).get_lv_image_dsc();
+        facet_ui::icons["air_52"]=id(i_air_52).get_lv_image_dsc();
+        facet_ui::icons["alert_28"]=id(i_alert_28).get_lv_image_dsc();
+        facet_ui::icons["alert_34"]=id(i_alert_34).get_lv_image_dsc();
+        facet_ui::icons["alert_44"]=id(i_alert_44).get_lv_image_dsc();
+        facet_ui::icons["alert_48"]=id(i_alert_48).get_lv_image_dsc();
+        facet_ui::icons["alert_52"]=id(i_alert_52).get_lv_image_dsc();
+        facet_ui::icons["back_34"]=id(i_back_34).get_lv_image_dsc();
+        facet_ui::icons["back_38"]=id(i_back_38).get_lv_image_dsc();
+        facet_ui::icons["back_44"]=id(i_back_44).get_lv_image_dsc();
+        facet_ui::icons["back_48"]=id(i_back_48).get_lv_image_dsc();
+        facet_ui::icons["back_52"]=id(i_back_52).get_lv_image_dsc();
+        facet_ui::icons["bath_34"]=id(i_bath_34).get_lv_image_dsc();
+        facet_ui::icons["bath_44"]=id(i_bath_44).get_lv_image_dsc();
+        facet_ui::icons["bath_48"]=id(i_bath_48).get_lv_image_dsc();
+        facet_ui::icons["bath_52"]=id(i_bath_52).get_lv_image_dsc();
+        facet_ui::icons["bed_34"]=id(i_bed_34).get_lv_image_dsc();
+        facet_ui::icons["bed_44"]=id(i_bed_44).get_lv_image_dsc();
+        facet_ui::icons["bed_48"]=id(i_bed_48).get_lv_image_dsc();
+        facet_ui::icons["bed_52"]=id(i_bed_52).get_lv_image_dsc();
+        facet_ui::icons["bell_34"]=id(i_bell_34).get_lv_image_dsc();
+        facet_ui::icons["bell_44"]=id(i_bell_44).get_lv_image_dsc();
+        facet_ui::icons["bell_48"]=id(i_bell_48).get_lv_image_dsc();
+        facet_ui::icons["bell_52"]=id(i_bell_52).get_lv_image_dsc();
+        facet_ui::icons["bluetooth_34"]=id(i_bluetooth_34).get_lv_image_dsc();
+        facet_ui::icons["bluetooth_44"]=id(i_bluetooth_44).get_lv_image_dsc();
+        facet_ui::icons["bluetooth_48"]=id(i_bluetooth_48).get_lv_image_dsc();
+        facet_ui::icons["bluetooth_52"]=id(i_bluetooth_52).get_lv_image_dsc();
+        facet_ui::icons["check_28"]=id(i_check_28).get_lv_image_dsc();
+        facet_ui::icons["check_34"]=id(i_check_34).get_lv_image_dsc();
+        facet_ui::icons["check_44"]=id(i_check_44).get_lv_image_dsc();
+        facet_ui::icons["check_48"]=id(i_check_48).get_lv_image_dsc();
+        facet_ui::icons["check_52"]=id(i_check_52).get_lv_image_dsc();
+        facet_ui::icons["climate_34"]=id(i_climate_34).get_lv_image_dsc();
+        facet_ui::icons["climate_44"]=id(i_climate_44).get_lv_image_dsc();
+        facet_ui::icons["climate_48"]=id(i_climate_48).get_lv_image_dsc();
+        facet_ui::icons["climate_52"]=id(i_climate_52).get_lv_image_dsc();
+        facet_ui::icons["clock_34"]=id(i_clock_34).get_lv_image_dsc();
+        facet_ui::icons["clock_44"]=id(i_clock_44).get_lv_image_dsc();
+        facet_ui::icons["clock_48"]=id(i_clock_48).get_lv_image_dsc();
+        facet_ui::icons["clock_52"]=id(i_clock_52).get_lv_image_dsc();
+        facet_ui::icons["cloud_34"]=id(i_cloud_34).get_lv_image_dsc();
+        facet_ui::icons["cloud_44"]=id(i_cloud_44).get_lv_image_dsc();
+        facet_ui::icons["cloud_48"]=id(i_cloud_48).get_lv_image_dsc();
+        facet_ui::icons["cloud_52"]=id(i_cloud_52).get_lv_image_dsc();
+        facet_ui::icons["cloud_58"]=id(i_cloud_58).get_lv_image_dsc();
+        facet_ui::icons["curtain_34"]=id(i_curtain_34).get_lv_image_dsc();
+        facet_ui::icons["curtain_43"]=id(i_curtain_43).get_lv_image_dsc();
+        facet_ui::icons["curtain_44"]=id(i_curtain_44).get_lv_image_dsc();
+        facet_ui::icons["curtain_48"]=id(i_curtain_48).get_lv_image_dsc();
+        facet_ui::icons["curtain_51"]=id(i_curtain_51).get_lv_image_dsc();
+        facet_ui::icons["curtain_52"]=id(i_curtain_52).get_lv_image_dsc();
+        facet_ui::icons["curtain_54"]=id(i_curtain_54).get_lv_image_dsc();
+        facet_ui::icons["curtain_close_34"]=id(i_curtain_close_34).get_lv_image_dsc();
+        facet_ui::icons["curtain_close_44"]=id(i_curtain_close_44).get_lv_image_dsc();
+        facet_ui::icons["curtain_close_48"]=id(i_curtain_close_48).get_lv_image_dsc();
+        facet_ui::icons["curtain_close_52"]=id(i_curtain_close_52).get_lv_image_dsc();
+        facet_ui::icons["curtain_open_34"]=id(i_curtain_open_34).get_lv_image_dsc();
+        facet_ui::icons["curtain_open_44"]=id(i_curtain_open_44).get_lv_image_dsc();
+        facet_ui::icons["curtain_open_48"]=id(i_curtain_open_48).get_lv_image_dsc();
+        facet_ui::icons["curtain_open_52"]=id(i_curtain_open_52).get_lv_image_dsc();
+        facet_ui::icons["desk_34"]=id(i_desk_34).get_lv_image_dsc();
+        facet_ui::icons["desk_44"]=id(i_desk_44).get_lv_image_dsc();
+        facet_ui::icons["desk_48"]=id(i_desk_48).get_lv_image_dsc();
+        facet_ui::icons["desk_52"]=id(i_desk_52).get_lv_image_dsc();
+        facet_ui::icons["dining_34"]=id(i_dining_34).get_lv_image_dsc();
+        facet_ui::icons["dining_44"]=id(i_dining_44).get_lv_image_dsc();
+        facet_ui::icons["dining_48"]=id(i_dining_48).get_lv_image_dsc();
+        facet_ui::icons["dining_52"]=id(i_dining_52).get_lv_image_dsc();
+        facet_ui::icons["discover_34"]=id(i_discover_34).get_lv_image_dsc();
+        facet_ui::icons["discover_44"]=id(i_discover_44).get_lv_image_dsc();
+        facet_ui::icons["discover_48"]=id(i_discover_48).get_lv_image_dsc();
+        facet_ui::icons["discover_52"]=id(i_discover_52).get_lv_image_dsc();
+        facet_ui::icons["door_34"]=id(i_door_34).get_lv_image_dsc();
+        facet_ui::icons["door_44"]=id(i_door_44).get_lv_image_dsc();
+        facet_ui::icons["door_48"]=id(i_door_48).get_lv_image_dsc();
+        facet_ui::icons["door_52"]=id(i_door_52).get_lv_image_dsc();
+        facet_ui::icons["down_22"]=id(i_down_22).get_lv_image_dsc();
+        facet_ui::icons["down_34"]=id(i_down_34).get_lv_image_dsc();
+        facet_ui::icons["down_44"]=id(i_down_44).get_lv_image_dsc();
+        facet_ui::icons["down_48"]=id(i_down_48).get_lv_image_dsc();
+        facet_ui::icons["down_52"]=id(i_down_52).get_lv_image_dsc();
+        facet_ui::icons["download_34"]=id(i_download_34).get_lv_image_dsc();
+        facet_ui::icons["download_44"]=id(i_download_44).get_lv_image_dsc();
+        facet_ui::icons["download_48"]=id(i_download_48).get_lv_image_dsc();
+        facet_ui::icons["download_52"]=id(i_download_52).get_lv_image_dsc();
+        facet_ui::icons["drop_22"]=id(i_drop_22).get_lv_image_dsc();
+        facet_ui::icons["drop_27"]=id(i_drop_27).get_lv_image_dsc();
+        facet_ui::icons["drop_34"]=id(i_drop_34).get_lv_image_dsc();
+        facet_ui::icons["drop_44"]=id(i_drop_44).get_lv_image_dsc();
+        facet_ui::icons["drop_48"]=id(i_drop_48).get_lv_image_dsc();
+        facet_ui::icons["drop_52"]=id(i_drop_52).get_lv_image_dsc();
+        facet_ui::icons["drop_54"]=id(i_drop_54).get_lv_image_dsc();
+        facet_ui::icons["ethernet_34"]=id(i_ethernet_34).get_lv_image_dsc();
+        facet_ui::icons["ethernet_44"]=id(i_ethernet_44).get_lv_image_dsc();
+        facet_ui::icons["ethernet_48"]=id(i_ethernet_48).get_lv_image_dsc();
+        facet_ui::icons["ethernet_52"]=id(i_ethernet_52).get_lv_image_dsc();
+        facet_ui::icons["eye_22"]=id(i_eye_22).get_lv_image_dsc();
+        facet_ui::icons["eye_34"]=id(i_eye_34).get_lv_image_dsc();
+        facet_ui::icons["eye_44"]=id(i_eye_44).get_lv_image_dsc();
+        facet_ui::icons["eye_48"]=id(i_eye_48).get_lv_image_dsc();
+        facet_ui::icons["eye_52"]=id(i_eye_52).get_lv_image_dsc();
+        facet_ui::icons["fan_34"]=id(i_fan_34).get_lv_image_dsc();
+        facet_ui::icons["fan_44"]=id(i_fan_44).get_lv_image_dsc();
+        facet_ui::icons["fan_48"]=id(i_fan_48).get_lv_image_dsc();
+        facet_ui::icons["fan_52"]=id(i_fan_52).get_lv_image_dsc();
+        facet_ui::icons["fan_54"]=id(i_fan_54).get_lv_image_dsc();
+        facet_ui::icons["fog_34"]=id(i_fog_34).get_lv_image_dsc();
+        facet_ui::icons["fog_44"]=id(i_fog_44).get_lv_image_dsc();
+        facet_ui::icons["fog_48"]=id(i_fog_48).get_lv_image_dsc();
+        facet_ui::icons["fog_52"]=id(i_fog_52).get_lv_image_dsc();
+        facet_ui::icons["fog_58"]=id(i_fog_58).get_lv_image_dsc();
+        facet_ui::icons["gauge_22"]=id(i_gauge_22).get_lv_image_dsc();
+        facet_ui::icons["gauge_34"]=id(i_gauge_34).get_lv_image_dsc();
+        facet_ui::icons["gauge_44"]=id(i_gauge_44).get_lv_image_dsc();
+        facet_ui::icons["gauge_48"]=id(i_gauge_48).get_lv_image_dsc();
+        facet_ui::icons["gauge_52"]=id(i_gauge_52).get_lv_image_dsc();
+        facet_ui::icons["ha_34"]=id(i_ha_34).get_lv_image_dsc();
+        facet_ui::icons["ha_44"]=id(i_ha_44).get_lv_image_dsc();
+        facet_ui::icons["ha_48"]=id(i_ha_48).get_lv_image_dsc();
+        facet_ui::icons["ha_52"]=id(i_ha_52).get_lv_image_dsc();
+        facet_ui::icons["heat_34"]=id(i_heat_34).get_lv_image_dsc();
+        facet_ui::icons["heat_44"]=id(i_heat_44).get_lv_image_dsc();
+        facet_ui::icons["heat_48"]=id(i_heat_48).get_lv_image_dsc();
+        facet_ui::icons["heat_52"]=id(i_heat_52).get_lv_image_dsc();
+        facet_ui::icons["home_34"]=id(i_home_34).get_lv_image_dsc();
+        facet_ui::icons["home_44"]=id(i_home_44).get_lv_image_dsc();
+        facet_ui::icons["home_48"]=id(i_home_48).get_lv_image_dsc();
+        facet_ui::icons["home_52"]=id(i_home_52).get_lv_image_dsc();
+        facet_ui::icons["info_34"]=id(i_info_34).get_lv_image_dsc();
+        facet_ui::icons["info_44"]=id(i_info_44).get_lv_image_dsc();
+        facet_ui::icons["info_48"]=id(i_info_48).get_lv_image_dsc();
+        facet_ui::icons["info_52"]=id(i_info_52).get_lv_image_dsc();
+        facet_ui::icons["ip_34"]=id(i_ip_34).get_lv_image_dsc();
+        facet_ui::icons["ip_44"]=id(i_ip_44).get_lv_image_dsc();
+        facet_ui::icons["ip_48"]=id(i_ip_48).get_lv_image_dsc();
+        facet_ui::icons["ip_52"]=id(i_ip_52).get_lv_image_dsc();
+        facet_ui::icons["kitchen_34"]=id(i_kitchen_34).get_lv_image_dsc();
+        facet_ui::icons["kitchen_44"]=id(i_kitchen_44).get_lv_image_dsc();
+        facet_ui::icons["kitchen_48"]=id(i_kitchen_48).get_lv_image_dsc();
+        facet_ui::icons["kitchen_52"]=id(i_kitchen_52).get_lv_image_dsc();
+        facet_ui::icons["lamp_34"]=id(i_lamp_34).get_lv_image_dsc();
+        facet_ui::icons["lamp_44"]=id(i_lamp_44).get_lv_image_dsc();
+        facet_ui::icons["lamp_48"]=id(i_lamp_48).get_lv_image_dsc();
+        facet_ui::icons["lamp_52"]=id(i_lamp_52).get_lv_image_dsc();
+        facet_ui::icons["light_34"]=id(i_light_34).get_lv_image_dsc();
+        facet_ui::icons["light_44"]=id(i_light_44).get_lv_image_dsc();
+        facet_ui::icons["light_48"]=id(i_light_48).get_lv_image_dsc();
+        facet_ui::icons["light_52"]=id(i_light_52).get_lv_image_dsc();
+        facet_ui::icons["light_54"]=id(i_light_54).get_lv_image_dsc();
+        facet_ui::icons["lightning_34"]=id(i_lightning_34).get_lv_image_dsc();
+        facet_ui::icons["lightning_44"]=id(i_lightning_44).get_lv_image_dsc();
+        facet_ui::icons["lightning_48"]=id(i_lightning_48).get_lv_image_dsc();
+        facet_ui::icons["lightning_52"]=id(i_lightning_52).get_lv_image_dsc();
+        facet_ui::icons["lightning_58"]=id(i_lightning_58).get_lv_image_dsc();
+        facet_ui::icons["location_18"]=id(i_location_18).get_lv_image_dsc();
+        facet_ui::icons["location_24"]=id(i_location_24).get_lv_image_dsc();
+        facet_ui::icons["location_34"]=id(i_location_34).get_lv_image_dsc();
+        facet_ui::icons["location_44"]=id(i_location_44).get_lv_image_dsc();
+        facet_ui::icons["location_48"]=id(i_location_48).get_lv_image_dsc();
+        facet_ui::icons["location_52"]=id(i_location_52).get_lv_image_dsc();
+        facet_ui::icons["media_34"]=id(i_media_34).get_lv_image_dsc();
+        facet_ui::icons["media_44"]=id(i_media_44).get_lv_image_dsc();
+        facet_ui::icons["media_48"]=id(i_media_48).get_lv_image_dsc();
+        facet_ui::icons["media_52"]=id(i_media_52).get_lv_image_dsc();
+        facet_ui::icons["media_54"]=id(i_media_54).get_lv_image_dsc();
+        facet_ui::icons["mesh_34"]=id(i_mesh_34).get_lv_image_dsc();
+        facet_ui::icons["mesh_44"]=id(i_mesh_44).get_lv_image_dsc();
+        facet_ui::icons["mesh_48"]=id(i_mesh_48).get_lv_image_dsc();
+        facet_ui::icons["mesh_52"]=id(i_mesh_52).get_lv_image_dsc();
+        facet_ui::icons["minus_34"]=id(i_minus_34).get_lv_image_dsc();
+        facet_ui::icons["minus_42"]=id(i_minus_42).get_lv_image_dsc();
+        facet_ui::icons["minus_44"]=id(i_minus_44).get_lv_image_dsc();
+        facet_ui::icons["minus_48"]=id(i_minus_48).get_lv_image_dsc();
+        facet_ui::icons["minus_52"]=id(i_minus_52).get_lv_image_dsc();
+        facet_ui::icons["moon_34"]=id(i_moon_34).get_lv_image_dsc();
+        facet_ui::icons["moon_44"]=id(i_moon_44).get_lv_image_dsc();
+        facet_ui::icons["moon_48"]=id(i_moon_48).get_lv_image_dsc();
+        facet_ui::icons["moon_52"]=id(i_moon_52).get_lv_image_dsc();
+        facet_ui::icons["moon_58"]=id(i_moon_58).get_lv_image_dsc();
+        facet_ui::icons["partly_34"]=id(i_partly_34).get_lv_image_dsc();
+        facet_ui::icons["partly_44"]=id(i_partly_44).get_lv_image_dsc();
+        facet_ui::icons["partly_48"]=id(i_partly_48).get_lv_image_dsc();
+        facet_ui::icons["partly_52"]=id(i_partly_52).get_lv_image_dsc();
+        facet_ui::icons["partly_58"]=id(i_partly_58).get_lv_image_dsc();
+        facet_ui::icons["pause_34"]=id(i_pause_34).get_lv_image_dsc();
+        facet_ui::icons["pause_44"]=id(i_pause_44).get_lv_image_dsc();
+        facet_ui::icons["pause_48"]=id(i_pause_48).get_lv_image_dsc();
+        facet_ui::icons["pause_52"]=id(i_pause_52).get_lv_image_dsc();
+        facet_ui::icons["play_34"]=id(i_play_34).get_lv_image_dsc();
+        facet_ui::icons["play_44"]=id(i_play_44).get_lv_image_dsc();
+        facet_ui::icons["play_48"]=id(i_play_48).get_lv_image_dsc();
+        facet_ui::icons["play_52"]=id(i_play_52).get_lv_image_dsc();
+        facet_ui::icons["plug_34"]=id(i_plug_34).get_lv_image_dsc();
+        facet_ui::icons["plug_44"]=id(i_plug_44).get_lv_image_dsc();
+        facet_ui::icons["plug_48"]=id(i_plug_48).get_lv_image_dsc();
+        facet_ui::icons["plug_52"]=id(i_plug_52).get_lv_image_dsc();
+        facet_ui::icons["plug_54"]=id(i_plug_54).get_lv_image_dsc();
+        facet_ui::icons["plus_34"]=id(i_plus_34).get_lv_image_dsc();
+        facet_ui::icons["plus_42"]=id(i_plus_42).get_lv_image_dsc();
+        facet_ui::icons["plus_44"]=id(i_plus_44).get_lv_image_dsc();
+        facet_ui::icons["plus_48"]=id(i_plus_48).get_lv_image_dsc();
+        facet_ui::icons["plus_52"]=id(i_plus_52).get_lv_image_dsc();
+        facet_ui::icons["power_34"]=id(i_power_34).get_lv_image_dsc();
+        facet_ui::icons["power_44"]=id(i_power_44).get_lv_image_dsc();
+        facet_ui::icons["power_48"]=id(i_power_48).get_lv_image_dsc();
+        facet_ui::icons["power_52"]=id(i_power_52).get_lv_image_dsc();
+        facet_ui::icons["power_54"]=id(i_power_54).get_lv_image_dsc();
+        facet_ui::icons["qr_34"]=id(i_qr_34).get_lv_image_dsc();
+        facet_ui::icons["qr_44"]=id(i_qr_44).get_lv_image_dsc();
+        facet_ui::icons["qr_48"]=id(i_qr_48).get_lv_image_dsc();
+        facet_ui::icons["qr_52"]=id(i_qr_52).get_lv_image_dsc();
+        facet_ui::icons["rain_34"]=id(i_rain_34).get_lv_image_dsc();
+        facet_ui::icons["rain_44"]=id(i_rain_44).get_lv_image_dsc();
+        facet_ui::icons["rain_48"]=id(i_rain_48).get_lv_image_dsc();
+        facet_ui::icons["rain_52"]=id(i_rain_52).get_lv_image_dsc();
+        facet_ui::icons["rain_58"]=id(i_rain_58).get_lv_image_dsc();
+        facet_ui::icons["restart_34"]=id(i_restart_34).get_lv_image_dsc();
+        facet_ui::icons["restart_44"]=id(i_restart_44).get_lv_image_dsc();
+        facet_ui::icons["restart_48"]=id(i_restart_48).get_lv_image_dsc();
+        facet_ui::icons["restart_52"]=id(i_restart_52).get_lv_image_dsc();
+        facet_ui::icons["right_22"]=id(i_right_22).get_lv_image_dsc();
+        facet_ui::icons["right_34"]=id(i_right_34).get_lv_image_dsc();
+        facet_ui::icons["right_44"]=id(i_right_44).get_lv_image_dsc();
+        facet_ui::icons["right_48"]=id(i_right_48).get_lv_image_dsc();
+        facet_ui::icons["right_52"]=id(i_right_52).get_lv_image_dsc();
+        facet_ui::icons["rooms_34"]=id(i_rooms_34).get_lv_image_dsc();
+        facet_ui::icons["rooms_44"]=id(i_rooms_44).get_lv_image_dsc();
+        facet_ui::icons["rooms_48"]=id(i_rooms_48).get_lv_image_dsc();
+        facet_ui::icons["rooms_52"]=id(i_rooms_52).get_lv_image_dsc();
+        facet_ui::icons["rotate_34"]=id(i_rotate_34).get_lv_image_dsc();
+        facet_ui::icons["rotate_43"]=id(i_rotate_43).get_lv_image_dsc();
+        facet_ui::icons["rotate_44"]=id(i_rotate_44).get_lv_image_dsc();
+        facet_ui::icons["rotate_48"]=id(i_rotate_48).get_lv_image_dsc();
+        facet_ui::icons["rotate_51"]=id(i_rotate_51).get_lv_image_dsc();
+        facet_ui::icons["rotate_52"]=id(i_rotate_52).get_lv_image_dsc();
+        facet_ui::icons["scene_34"]=id(i_scene_34).get_lv_image_dsc();
+        facet_ui::icons["scene_44"]=id(i_scene_44).get_lv_image_dsc();
+        facet_ui::icons["scene_48"]=id(i_scene_48).get_lv_image_dsc();
+        facet_ui::icons["scene_52"]=id(i_scene_52).get_lv_image_dsc();
+        facet_ui::icons["scene_54"]=id(i_scene_54).get_lv_image_dsc();
+        facet_ui::icons["server_34"]=id(i_server_34).get_lv_image_dsc();
+        facet_ui::icons["server_44"]=id(i_server_44).get_lv_image_dsc();
+        facet_ui::icons["server_48"]=id(i_server_48).get_lv_image_dsc();
+        facet_ui::icons["server_52"]=id(i_server_52).get_lv_image_dsc();
+        facet_ui::icons["settings_34"]=id(i_settings_34).get_lv_image_dsc();
+        facet_ui::icons["settings_44"]=id(i_settings_44).get_lv_image_dsc();
+        facet_ui::icons["settings_48"]=id(i_settings_48).get_lv_image_dsc();
+        facet_ui::icons["settings_52"]=id(i_settings_52).get_lv_image_dsc();
+        facet_ui::icons["shield_34"]=id(i_shield_34).get_lv_image_dsc();
+        facet_ui::icons["shield_44"]=id(i_shield_44).get_lv_image_dsc();
+        facet_ui::icons["shield_48"]=id(i_shield_48).get_lv_image_dsc();
+        facet_ui::icons["shield_52"]=id(i_shield_52).get_lv_image_dsc();
+        facet_ui::icons["snow_34"]=id(i_snow_34).get_lv_image_dsc();
+        facet_ui::icons["snow_44"]=id(i_snow_44).get_lv_image_dsc();
+        facet_ui::icons["snow_48"]=id(i_snow_48).get_lv_image_dsc();
+        facet_ui::icons["snow_52"]=id(i_snow_52).get_lv_image_dsc();
+        facet_ui::icons["snow_54"]=id(i_snow_54).get_lv_image_dsc();
+        facet_ui::icons["snow_58"]=id(i_snow_58).get_lv_image_dsc();
+        facet_ui::icons["sofa_34"]=id(i_sofa_34).get_lv_image_dsc();
+        facet_ui::icons["sofa_44"]=id(i_sofa_44).get_lv_image_dsc();
+        facet_ui::icons["sofa_48"]=id(i_sofa_48).get_lv_image_dsc();
+        facet_ui::icons["sofa_52"]=id(i_sofa_52).get_lv_image_dsc();
+        facet_ui::icons["sound_34"]=id(i_sound_34).get_lv_image_dsc();
+        facet_ui::icons["sound_44"]=id(i_sound_44).get_lv_image_dsc();
+        facet_ui::icons["sound_48"]=id(i_sound_48).get_lv_image_dsc();
+        facet_ui::icons["sound_52"]=id(i_sound_52).get_lv_image_dsc();
+        facet_ui::icons["stop_34"]=id(i_stop_34).get_lv_image_dsc();
+        facet_ui::icons["stop_44"]=id(i_stop_44).get_lv_image_dsc();
+        facet_ui::icons["stop_48"]=id(i_stop_48).get_lv_image_dsc();
+        facet_ui::icons["stop_52"]=id(i_stop_52).get_lv_image_dsc();
+        facet_ui::icons["sun_34"]=id(i_sun_34).get_lv_image_dsc();
+        facet_ui::icons["sun_44"]=id(i_sun_44).get_lv_image_dsc();
+        facet_ui::icons["sun_48"]=id(i_sun_48).get_lv_image_dsc();
+        facet_ui::icons["sun_52"]=id(i_sun_52).get_lv_image_dsc();
+        facet_ui::icons["sun_54"]=id(i_sun_54).get_lv_image_dsc();
+        facet_ui::icons["sun_58"]=id(i_sun_58).get_lv_image_dsc();
+        facet_ui::icons["switch_34"]=id(i_switch_34).get_lv_image_dsc();
+        facet_ui::icons["switch_44"]=id(i_switch_44).get_lv_image_dsc();
+        facet_ui::icons["switch_48"]=id(i_switch_48).get_lv_image_dsc();
+        facet_ui::icons["switch_52"]=id(i_switch_52).get_lv_image_dsc();
+        facet_ui::icons["switch_54"]=id(i_switch_54).get_lv_image_dsc();
+        facet_ui::icons["sync_28"]=id(i_sync_28).get_lv_image_dsc();
+        facet_ui::icons["sync_34"]=id(i_sync_34).get_lv_image_dsc();
+        facet_ui::icons["sync_44"]=id(i_sync_44).get_lv_image_dsc();
+        facet_ui::icons["sync_48"]=id(i_sync_48).get_lv_image_dsc();
+        facet_ui::icons["sync_52"]=id(i_sync_52).get_lv_image_dsc();
+        facet_ui::icons["sync_54"]=id(i_sync_54).get_lv_image_dsc();
+        facet_ui::icons["thermo_22"]=id(i_thermo_22).get_lv_image_dsc();
+        facet_ui::icons["thermo_27"]=id(i_thermo_27).get_lv_image_dsc();
+        facet_ui::icons["thermo_34"]=id(i_thermo_34).get_lv_image_dsc();
+        facet_ui::icons["thermo_44"]=id(i_thermo_44).get_lv_image_dsc();
+        facet_ui::icons["thermo_48"]=id(i_thermo_48).get_lv_image_dsc();
+        facet_ui::icons["thermo_52"]=id(i_thermo_52).get_lv_image_dsc();
+        facet_ui::icons["typhoon_34"]=id(i_typhoon_34).get_lv_image_dsc();
+        facet_ui::icons["typhoon_44"]=id(i_typhoon_44).get_lv_image_dsc();
+        facet_ui::icons["typhoon_48"]=id(i_typhoon_48).get_lv_image_dsc();
+        facet_ui::icons["typhoon_52"]=id(i_typhoon_52).get_lv_image_dsc();
+        facet_ui::icons["up_22"]=id(i_up_22).get_lv_image_dsc();
+        facet_ui::icons["up_34"]=id(i_up_34).get_lv_image_dsc();
+        facet_ui::icons["up_44"]=id(i_up_44).get_lv_image_dsc();
+        facet_ui::icons["up_48"]=id(i_up_48).get_lv_image_dsc();
+        facet_ui::icons["up_52"]=id(i_up_52).get_lv_image_dsc();
+        facet_ui::icons["wifi_34"]=id(i_wifi_34).get_lv_image_dsc();
+        facet_ui::icons["wifi_44"]=id(i_wifi_44).get_lv_image_dsc();
+        facet_ui::icons["wifi_48"]=id(i_wifi_48).get_lv_image_dsc();
+        facet_ui::icons["wifi_52"]=id(i_wifi_52).get_lv_image_dsc();
+        facet_ui::icons["wind_22"]=id(i_wind_22).get_lv_image_dsc();
+        facet_ui::icons["wind_34"]=id(i_wind_34).get_lv_image_dsc();
+        facet_ui::icons["wind_44"]=id(i_wind_44).get_lv_image_dsc();
+        facet_ui::icons["wind_48"]=id(i_wind_48).get_lv_image_dsc();
+        facet_ui::icons["wind_52"]=id(i_wind_52).get_lv_image_dsc();
+        facet_ui::icons["wind_58"]=id(i_wind_58).get_lv_image_dsc();
+        facet_ui::icons["x_28"]=id(i_x_28).get_lv_image_dsc();
+        facet_ui::icons["x_34"]=id(i_x_34).get_lv_image_dsc();
+        facet_ui::icons["x_44"]=id(i_x_44).get_lv_image_dsc();
+        facet_ui::icons["x_48"]=id(i_x_48).get_lv_image_dsc();
+        facet_ui::icons["x_52"]=id(i_x_52).get_lv_image_dsc();
+        facet_ui::send_fn=[](std::string service,std::string entity,std::string key,std::string value,uint32_t seq){ id(facet_command).execute(service,entity,key,value,(int)seq); };
+        facet_ui::forecast_fn=[](std::string entity,std::string kind,int mode,uint32_t seq){id(facet_forecast).execute(entity,kind,mode,(int)seq);};
+        facet_ui::restart_fn=[](){id(restart_button).press();};
+        facet_ui::sync_fn=[](){id(facet_sync).execute();};
+        facet_ui::discover_fn=[](){facet_discovery::start();};
+        facet_ui::discovered_list=[](){return facet_discovery::list();};
+        facet_ui::setup_fn=[](){id(facet_open_setup).execute();};
+        facet_ui::dpp_fn=[](){id(facet_open_dpp).execute();};
+        facet_ui::backlight_fn=[](bool on,int level){auto call=id(backlight).make_call();call.set_state(on);if(on)call.set_brightness(level/100.0f);call.perform();};
+        facet_ui::sound_fn=[](int kind,int volume){id(facet_tone).execute(kind,volume);};
+        facet_ui::notice_volume_fn=[](int level){auto call=id(facet_player).make_call();call.set_volume(level/100.0f);call.perform();};
+        facet_ui::notice_test_fn=[](){id(facet_tone).execute(0,facet_ui::settings.notice_volume);};
+        facet_ui::home3d_url = "${home3d_url}";
+        auto *facet_body = facet_font::begin(id(font_body).get_lv_font());
+        facet_ui::init(id(home_page)->obj,facet_body,id(font_small).get_lv_font(),facet_body,id(num18).get_lv_font(),id(num24).get_lv_font(),id(num32).get_lv_font(),id(num55).get_lv_font(),id(num79).get_lv_font(),id(num103).get_lv_font());
+        facet_ui::backlight_fn(true,facet_ui::settings.bright);
+        if(id(weather_target).has_entity_id()){
+         auto *server=esphome::api::global_api_server;
+         server->subscribe_home_assistant_state(id(weather_target).entity_id().c_str(),"temperature",[](esphome::StringRef v){auto f=parse_number<float>(v.c_str());if(f.has_value()){facet_ui::environment.outside=*f;facet_ui::dirty=true;}});
+         server->subscribe_home_assistant_state(id(weather_target).entity_id().c_str(),nullptr,[](esphome::StringRef v){facet_ui::environment.condition=v.str();facet_ui::dirty=true;});
+        }
+        facet_discovery::start();
+    - delay: 1s
+    - if:
+        condition:
+          wifi.connected: {}
+        then:
+        - lambda: !lambda 'facet_discovery::start();'
+        else:
+        - lvgl.page.show: setup_page
+esp32:
+  board: esp32-s3-devkitc-1
+  flash_size: 16MB
+  framework:
+    type: esp-idf
+psram:
+  mode: octal
+  speed: 80MHz
+logger:
+  level: DEBUG
+  hardware_uart: USB_SERIAL_JTAG
+  logs:
+    esp32_ble_tracker: WARN
+    esp32_ble: WARN
+    wifi: INFO
+    bluetooth_proxy: INFO
+api:
+  id: facet_api
+  encryption:
+    key: !secret 'api_key'
+  reboot_timeout: 0s
+  outgoing_connection: {}
+  wizard:
+    pages:
+    - title: 环境
+      inputs:
+      - entity: room_temp
+        description: 室内温度
+        target:
+          entity:
+          - domain: sensor
+            device_class: temperature
+      - entity: room_humi
+        description: 室内湿度
+        target:
+          entity:
+          - domain: sensor
+            device_class: humidity
+      - id: weather_target
+        description: 天气
+        target:
+          entity:
+          - domain: weather
+      - entity: room_co2
+        description: 室内二氧化碳
+        target:
+          entity:
+          - domain: sensor
+            device_class: carbon_dioxide
+    - title: 设备
+      inputs:
+      - entity: ha_light
+        description: 灯光
+        target:
+          entity:
+          - domain: light
+      - entity: ha_fan
+        description: 风扇
+        target:
+          entity:
+          - domain: fan
+      - id: cover_target
+        description: 窗帘
+        target:
+          entity:
+          - domain: cover
+      - id: climate_target
+        description: 空调
+        target:
+          entity:
+          - domain: climate
+      - id: toilet_night
+        description: 马桶夜灯
+        target:
+          entity:
+          - domain: button
+      - id: toilet_stop
+        description: 马桶停止
+        target:
+          entity:
+          - domain: button
+    - title: 场景
+      inputs:
+      - id: scene_home
+        description: 回家
+        target:
+          entity:
+          - domain: scene
+      - id: scene_away
+        description: 离家
+        target:
+          entity:
+          - domain: scene
+      - id: scene_movie
+        description: 观影
+        target:
+          entity:
+          - domain: scene
+      - id: scene_sleep
+        description: 睡眠
+        target:
+          entity:
+          - domain: scene
+  actions:
+  - action: catalog_begin
+    variables:
+      token: string
+    then:
+    - lambda: !lambda 'facet_ui::begin(token);'
+  - action: catalog_chunk
+    variables:
+      token: string
+      payload: string
+    then:
+    - lambda: !lambda 'facet_ui::chunk(token,payload);'
+  - action: catalog_finish
+    variables:
+      token: string
+    then:
+    - lambda: !lambda 'facet_ui::finish(token);'
+  - action: panel_context
+    variables:
+      payload: string
+    then:
+    - lambda: !lambda 'facet_ui::context(payload);'
+  - action: show_notice
+    variables:
+      message: string
+    then:
+    - lvgl.page.show: home_page
+    - lambda: !lambda 'facet_ui::notice=message;facet_ui::go("notice");'
+  on_client_connected:
+    then:
+    - delay: 2s
+    - lambda: !lambda 'facet_font::report();'
+    - script.execute: facet_sync
+  homeassistant_states: true
+ota:
+- platform: esphome
+  password: !secret 'ota_password'
+wifi:
+  id: facet_wifi
+  ap:
+    ssid: !secret 'setup_ssid'
+    password: !secret 'setup_password'
+    channel: 6
+    ap_timeout: 20s
+  dpp:
+    channels:
+    - 6
+  on_dpp_uri:
+    then:
+    - lvgl.qrcode.update:
+        id: dpp_qr
+        text: !lambda 'return std::string(uri);'
+    - lvgl.label.update:
+        id: dpp_wait
+        text: 扫码连接
+  on_connect:
+    then:
+    - lambda: !lambda 'facet_discovery::start();facet_ui::go("home");'
+    - lvgl.page.show: home_page
+  reboot_timeout: 0s
+  power_save_mode: NONE
+captive_portal: {}
+improv_serial: {}
+mdns: {}
+esp32_ble_tracker: {}
+bluetooth_proxy:
+  active: true
+  connection_slots: 3
+external_components:
+- source:
+    type: local
+    path: components
+  components:
+  - facet_lcd
+display:
+  platform: facet_lcd
+  id: lcd
+  auto_clear_enabled: false
+  update_interval: never
+i2c:
+  sda: 4
+  scl: 8
+  frequency: 400kHz
+touchscreen:
+  platform: axs15231
+  id: touch
+  display: lcd
+  update_interval: 20ms
+output:
+  platform: ledc
+  pin: 1
+  id: backlight_pwm
+  frequency: 1000Hz
+light:
+- platform: monochromatic
+  name: 屏幕背光
+  id: backlight
+  output: backlight_pwm
+  restore_mode: RESTORE_DEFAULT_ON
+  default_transition_length: 0s
+  gamma_correct: 1.0
+- platform: homeassistant
+  id: ha_light
+  internal: true
+switch:
+- platform: homeassistant
+  id: ha_fan
+  internal: true
+sensor:
+- platform: homeassistant
+  id: room_temp
+  internal: true
+- platform: homeassistant
+  id: room_humi
+  internal: true
+- platform: wifi_signal
+  name: Wi-Fi RSSI
+  update_interval: 30s
+  entity_category: diagnostic
+- platform: uptime
+  name: 运行时长
+  update_interval: 60s
+  entity_category: diagnostic
+- platform: homeassistant
+  id: room_co2
+  internal: true
+text_sensor:
+- platform: wifi_info
+  ip_address:
+    id: ip_addr
+    name: IP 地址
+    entity_category: diagnostic
+time:
+  platform: homeassistant
+  id: ha_time
+  timezone: ${timezone}
+button:
+- platform: restart
+  id: restart_button
+  name: 重启
+  entity_category: config
+- platform: safe_mode
+  name: 安全模式
+  entity_category: config
+i2s_audio:
+  id: audio_bus
+  i2s_lrclk_pin: 2
+  i2s_bclk_pin: 42
+speaker:
+  platform: i2s_audio
+  id: facet_speaker
+  i2s_audio_id: audio_bus
+  dac_type: external
+  i2s_dout_pin: 41
+  channel: mono
+  sample_rate: 16000
+  bits_per_sample: 16bit
+media_player:
+  platform: speaker
+  name: FACET 通知音箱
+  id: facet_player
+  announcement_pipeline:
+    speaker: facet_speaker
+    format: WAV
+    sample_rate: 16000
+    num_channels: 1
+  buffer_size: 60000
+image:
+- platform: file
+  file: assets/icons/metro18/air_22.png
+  id: i_air_22
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/air_27.png
+  id: i_air_27
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/air_34.png
+  id: i_air_34
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/air_44.png
+  id: i_air_44
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/air_48.png
+  id: i_air_48
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/air_52.png
+  id: i_air_52
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/alert_28.png
+  id: i_alert_28
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/alert_34.png
+  id: i_alert_34
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/alert_44.png
+  id: i_alert_44
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/alert_48.png
+  id: i_alert_48
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/alert_52.png
+  id: i_alert_52
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/back_34.png
+  id: i_back_34
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/back_38.png
+  id: i_back_38
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/back_44.png
+  id: i_back_44
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/back_48.png
+  id: i_back_48
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/back_52.png
+  id: i_back_52
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/bath_34.png
+  id: i_bath_34
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/bath_44.png
+  id: i_bath_44
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/bath_48.png
+  id: i_bath_48
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/bath_52.png
+  id: i_bath_52
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/bed_34.png
+  id: i_bed_34
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/bed_44.png
+  id: i_bed_44
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/bed_48.png
+  id: i_bed_48
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/bed_52.png
+  id: i_bed_52
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/bell_34.png
+  id: i_bell_34
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/bell_44.png
+  id: i_bell_44
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/bell_48.png
+  id: i_bell_48
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/bell_52.png
+  id: i_bell_52
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/bluetooth_34.png
+  id: i_bluetooth_34
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/bluetooth_44.png
+  id: i_bluetooth_44
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/bluetooth_48.png
+  id: i_bluetooth_48
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/bluetooth_52.png
+  id: i_bluetooth_52
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/check_28.png
+  id: i_check_28
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/check_34.png
+  id: i_check_34
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/check_44.png
+  id: i_check_44
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/check_48.png
+  id: i_check_48
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/check_52.png
+  id: i_check_52
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/climate_34.png
+  id: i_climate_34
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/climate_44.png
+  id: i_climate_44
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/climate_48.png
+  id: i_climate_48
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/climate_52.png
+  id: i_climate_52
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/clock_34.png
+  id: i_clock_34
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/clock_44.png
+  id: i_clock_44
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/clock_48.png
+  id: i_clock_48
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/clock_52.png
+  id: i_clock_52
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/cloud_34.png
+  id: i_cloud_34
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/cloud_44.png
+  id: i_cloud_44
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/cloud_48.png
+  id: i_cloud_48
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/cloud_52.png
+  id: i_cloud_52
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/cloud_58.png
+  id: i_cloud_58
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/curtain_34.png
+  id: i_curtain_34
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/curtain_43.png
+  id: i_curtain_43
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/curtain_44.png
+  id: i_curtain_44
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/curtain_48.png
+  id: i_curtain_48
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/curtain_51.png
+  id: i_curtain_51
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/curtain_52.png
+  id: i_curtain_52
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/curtain_54.png
+  id: i_curtain_54
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/curtain_close_34.png
+  id: i_curtain_close_34
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/curtain_close_44.png
+  id: i_curtain_close_44
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/curtain_close_48.png
+  id: i_curtain_close_48
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/curtain_close_52.png
+  id: i_curtain_close_52
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/curtain_open_34.png
+  id: i_curtain_open_34
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/curtain_open_44.png
+  id: i_curtain_open_44
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/curtain_open_48.png
+  id: i_curtain_open_48
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/curtain_open_52.png
+  id: i_curtain_open_52
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/desk_34.png
+  id: i_desk_34
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/desk_44.png
+  id: i_desk_44
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/desk_48.png
+  id: i_desk_48
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/desk_52.png
+  id: i_desk_52
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/dining_34.png
+  id: i_dining_34
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/dining_44.png
+  id: i_dining_44
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/dining_48.png
+  id: i_dining_48
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/dining_52.png
+  id: i_dining_52
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/discover_34.png
+  id: i_discover_34
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/discover_44.png
+  id: i_discover_44
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/discover_48.png
+  id: i_discover_48
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/discover_52.png
+  id: i_discover_52
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/door_34.png
+  id: i_door_34
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/door_44.png
+  id: i_door_44
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/door_48.png
+  id: i_door_48
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/door_52.png
+  id: i_door_52
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/down_22.png
+  id: i_down_22
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/down_34.png
+  id: i_down_34
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/down_44.png
+  id: i_down_44
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/down_48.png
+  id: i_down_48
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/down_52.png
+  id: i_down_52
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/download_34.png
+  id: i_download_34
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/download_44.png
+  id: i_download_44
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/download_48.png
+  id: i_download_48
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/download_52.png
+  id: i_download_52
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/drop_22.png
+  id: i_drop_22
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/drop_27.png
+  id: i_drop_27
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/drop_34.png
+  id: i_drop_34
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/drop_44.png
+  id: i_drop_44
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/drop_48.png
+  id: i_drop_48
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/drop_52.png
+  id: i_drop_52
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/drop_54.png
+  id: i_drop_54
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/ethernet_34.png
+  id: i_ethernet_34
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/ethernet_44.png
+  id: i_ethernet_44
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/ethernet_48.png
+  id: i_ethernet_48
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/ethernet_52.png
+  id: i_ethernet_52
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/eye_22.png
+  id: i_eye_22
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/eye_34.png
+  id: i_eye_34
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/eye_44.png
+  id: i_eye_44
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/eye_48.png
+  id: i_eye_48
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/eye_52.png
+  id: i_eye_52
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/fan_34.png
+  id: i_fan_34
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/fan_44.png
+  id: i_fan_44
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/fan_48.png
+  id: i_fan_48
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/fan_52.png
+  id: i_fan_52
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/fan_54.png
+  id: i_fan_54
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/fog_34.png
+  id: i_fog_34
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/fog_44.png
+  id: i_fog_44
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/fog_48.png
+  id: i_fog_48
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/fog_52.png
+  id: i_fog_52
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/fog_58.png
+  id: i_fog_58
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/gauge_22.png
+  id: i_gauge_22
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/gauge_34.png
+  id: i_gauge_34
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/gauge_44.png
+  id: i_gauge_44
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/gauge_48.png
+  id: i_gauge_48
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/gauge_52.png
+  id: i_gauge_52
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/ha_34.png
+  id: i_ha_34
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/ha_44.png
+  id: i_ha_44
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/ha_48.png
+  id: i_ha_48
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/ha_52.png
+  id: i_ha_52
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/heat_34.png
+  id: i_heat_34
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/heat_44.png
+  id: i_heat_44
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/heat_48.png
+  id: i_heat_48
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/heat_52.png
+  id: i_heat_52
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/home_34.png
+  id: i_home_34
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/home_44.png
+  id: i_home_44
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/home_48.png
+  id: i_home_48
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/home_52.png
+  id: i_home_52
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/info_34.png
+  id: i_info_34
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/info_44.png
+  id: i_info_44
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/info_48.png
+  id: i_info_48
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/info_52.png
+  id: i_info_52
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/ip_34.png
+  id: i_ip_34
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/ip_44.png
+  id: i_ip_44
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/ip_48.png
+  id: i_ip_48
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/ip_52.png
+  id: i_ip_52
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/kitchen_34.png
+  id: i_kitchen_34
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/kitchen_44.png
+  id: i_kitchen_44
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/kitchen_48.png
+  id: i_kitchen_48
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/kitchen_52.png
+  id: i_kitchen_52
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/lamp_34.png
+  id: i_lamp_34
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/lamp_44.png
+  id: i_lamp_44
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/lamp_48.png
+  id: i_lamp_48
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/lamp_52.png
+  id: i_lamp_52
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/light_34.png
+  id: i_light_34
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/light_44.png
+  id: i_light_44
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/light_48.png
+  id: i_light_48
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/light_52.png
+  id: i_light_52
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/light_54.png
+  id: i_light_54
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/lightning_34.png
+  id: i_lightning_34
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/lightning_44.png
+  id: i_lightning_44
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/lightning_48.png
+  id: i_lightning_48
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/lightning_52.png
+  id: i_lightning_52
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/lightning_58.png
+  id: i_lightning_58
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/location_18.png
+  id: i_location_18
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/location_24.png
+  id: i_location_24
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/location_34.png
+  id: i_location_34
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/location_44.png
+  id: i_location_44
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/location_48.png
+  id: i_location_48
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/location_52.png
+  id: i_location_52
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/media_34.png
+  id: i_media_34
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/media_44.png
+  id: i_media_44
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/media_48.png
+  id: i_media_48
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/media_52.png
+  id: i_media_52
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/media_54.png
+  id: i_media_54
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/mesh_34.png
+  id: i_mesh_34
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/mesh_44.png
+  id: i_mesh_44
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/mesh_48.png
+  id: i_mesh_48
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/mesh_52.png
+  id: i_mesh_52
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/minus_34.png
+  id: i_minus_34
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/minus_42.png
+  id: i_minus_42
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/minus_44.png
+  id: i_minus_44
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/minus_48.png
+  id: i_minus_48
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/minus_52.png
+  id: i_minus_52
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/moon_34.png
+  id: i_moon_34
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/moon_44.png
+  id: i_moon_44
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/moon_48.png
+  id: i_moon_48
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/moon_52.png
+  id: i_moon_52
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/moon_58.png
+  id: i_moon_58
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/partly_34.png
+  id: i_partly_34
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/partly_44.png
+  id: i_partly_44
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/partly_48.png
+  id: i_partly_48
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/partly_52.png
+  id: i_partly_52
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/partly_58.png
+  id: i_partly_58
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/pause_34.png
+  id: i_pause_34
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/pause_44.png
+  id: i_pause_44
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/pause_48.png
+  id: i_pause_48
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/pause_52.png
+  id: i_pause_52
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/play_34.png
+  id: i_play_34
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/play_44.png
+  id: i_play_44
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/play_48.png
+  id: i_play_48
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/play_52.png
+  id: i_play_52
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/plug_34.png
+  id: i_plug_34
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/plug_44.png
+  id: i_plug_44
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/plug_48.png
+  id: i_plug_48
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/plug_52.png
+  id: i_plug_52
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/plug_54.png
+  id: i_plug_54
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/plus_34.png
+  id: i_plus_34
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/plus_42.png
+  id: i_plus_42
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/plus_44.png
+  id: i_plus_44
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/plus_48.png
+  id: i_plus_48
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/plus_52.png
+  id: i_plus_52
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/power_34.png
+  id: i_power_34
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/power_44.png
+  id: i_power_44
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/power_48.png
+  id: i_power_48
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/power_52.png
+  id: i_power_52
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/power_54.png
+  id: i_power_54
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/qr_34.png
+  id: i_qr_34
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/qr_44.png
+  id: i_qr_44
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/qr_48.png
+  id: i_qr_48
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/qr_52.png
+  id: i_qr_52
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/rain_34.png
+  id: i_rain_34
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/rain_44.png
+  id: i_rain_44
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/rain_48.png
+  id: i_rain_48
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/rain_52.png
+  id: i_rain_52
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/rain_58.png
+  id: i_rain_58
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/restart_34.png
+  id: i_restart_34
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/restart_44.png
+  id: i_restart_44
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/restart_48.png
+  id: i_restart_48
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/restart_52.png
+  id: i_restart_52
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/right_22.png
+  id: i_right_22
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/right_34.png
+  id: i_right_34
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/right_44.png
+  id: i_right_44
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/right_48.png
+  id: i_right_48
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/right_52.png
+  id: i_right_52
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/rooms_34.png
+  id: i_rooms_34
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/rooms_44.png
+  id: i_rooms_44
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/rooms_48.png
+  id: i_rooms_48
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/rooms_52.png
+  id: i_rooms_52
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/rotate_34.png
+  id: i_rotate_34
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/rotate_43.png
+  id: i_rotate_43
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/rotate_44.png
+  id: i_rotate_44
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/rotate_48.png
+  id: i_rotate_48
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/rotate_51.png
+  id: i_rotate_51
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/rotate_52.png
+  id: i_rotate_52
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/scene_34.png
+  id: i_scene_34
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/scene_44.png
+  id: i_scene_44
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/scene_48.png
+  id: i_scene_48
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/scene_52.png
+  id: i_scene_52
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/scene_54.png
+  id: i_scene_54
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/server_34.png
+  id: i_server_34
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/server_44.png
+  id: i_server_44
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/server_48.png
+  id: i_server_48
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/server_52.png
+  id: i_server_52
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/settings_34.png
+  id: i_settings_34
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/settings_44.png
+  id: i_settings_44
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/settings_48.png
+  id: i_settings_48
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/settings_52.png
+  id: i_settings_52
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/shield_34.png
+  id: i_shield_34
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/shield_44.png
+  id: i_shield_44
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/shield_48.png
+  id: i_shield_48
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/shield_52.png
+  id: i_shield_52
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/snow_34.png
+  id: i_snow_34
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/snow_44.png
+  id: i_snow_44
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/snow_48.png
+  id: i_snow_48
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/snow_52.png
+  id: i_snow_52
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/snow_54.png
+  id: i_snow_54
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/snow_58.png
+  id: i_snow_58
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/sofa_34.png
+  id: i_sofa_34
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/sofa_44.png
+  id: i_sofa_44
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/sofa_48.png
+  id: i_sofa_48
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/sofa_52.png
+  id: i_sofa_52
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/sound_34.png
+  id: i_sound_34
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/sound_44.png
+  id: i_sound_44
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/sound_48.png
+  id: i_sound_48
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/sound_52.png
+  id: i_sound_52
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/stop_34.png
+  id: i_stop_34
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/stop_44.png
+  id: i_stop_44
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/stop_48.png
+  id: i_stop_48
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/stop_52.png
+  id: i_stop_52
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/sun_34.png
+  id: i_sun_34
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/sun_44.png
+  id: i_sun_44
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/sun_48.png
+  id: i_sun_48
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/sun_52.png
+  id: i_sun_52
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/sun_54.png
+  id: i_sun_54
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/sun_58.png
+  id: i_sun_58
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/switch_34.png
+  id: i_switch_34
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/switch_44.png
+  id: i_switch_44
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/switch_48.png
+  id: i_switch_48
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/switch_52.png
+  id: i_switch_52
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/switch_54.png
+  id: i_switch_54
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/sync_28.png
+  id: i_sync_28
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/sync_34.png
+  id: i_sync_34
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/sync_44.png
+  id: i_sync_44
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/sync_48.png
+  id: i_sync_48
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/sync_52.png
+  id: i_sync_52
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/sync_54.png
+  id: i_sync_54
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/thermo_22.png
+  id: i_thermo_22
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/thermo_27.png
+  id: i_thermo_27
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/thermo_34.png
+  id: i_thermo_34
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/thermo_44.png
+  id: i_thermo_44
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/thermo_48.png
+  id: i_thermo_48
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/thermo_52.png
+  id: i_thermo_52
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/typhoon_34.png
+  id: i_typhoon_34
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/typhoon_44.png
+  id: i_typhoon_44
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/typhoon_48.png
+  id: i_typhoon_48
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/typhoon_52.png
+  id: i_typhoon_52
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/up_22.png
+  id: i_up_22
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/up_34.png
+  id: i_up_34
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/up_44.png
+  id: i_up_44
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/up_48.png
+  id: i_up_48
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/up_52.png
+  id: i_up_52
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/wifi_34.png
+  id: i_wifi_34
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/wifi_44.png
+  id: i_wifi_44
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/wifi_48.png
+  id: i_wifi_48
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/wifi_52.png
+  id: i_wifi_52
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/wind_22.png
+  id: i_wind_22
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/wind_34.png
+  id: i_wind_34
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/wind_44.png
+  id: i_wind_44
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/wind_48.png
+  id: i_wind_48
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/wind_52.png
+  id: i_wind_52
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/wind_58.png
+  id: i_wind_58
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/x_28.png
+  id: i_x_28
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/x_34.png
+  id: i_x_34
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/x_44.png
+  id: i_x_44
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/x_48.png
+  id: i_x_48
+  type: GRAYSCALE
+  transparency: alpha_channel
+- platform: file
+  file: assets/icons/metro18/x_52.png
+  id: i_x_52
+  type: GRAYSCALE
+  transparency: alpha_channel
+font:
+- file: assets/font/FacetCN.otf
+  id: font_small
+  size: 18
+  bpp: 8
+  glyphs:
+  - 年
+  - 为
+  - 各
+  - 器
+  - 存
+  - 容
+  - 局
+  - 异
+  - 方
+  - 被
+  - 订
+  - 适
+  - 链
+  - 闲
+  - 阅
+  - 限
+  - 非
+  - 压
+  - 见
+  - ' '
+  - '!'
+  - '"'
+  - '#'
+  - $
+  - '%'
+  - '&'
+  - ''''
+  - (
+  - )
+  - '*'
+  - +
+  - ','
+  - '-'
+  - .
+  - /
+  - '0'
+  - '1'
+  - '2'
+  - '3'
+  - '4'
+  - '5'
+  - '6'
+  - '7'
+  - '8'
+  - '9'
+  - ':'
+  - ;
+  - <
+  - '='
+  - '>'
+  - '?'
+  - '@'
+  - A
+  - B
+  - C
+  - D
+  - E
+  - F
+  - G
+  - H
+  - I
+  - J
+  - K
+  - L
+  - M
+  - N
+  - O
+  - P
+  - Q
+  - R
+  - S
+  - T
+  - U
+  - V
+  - W
+  - X
+  - Y
+  - Z
+  - '['
+  - \
+  - ']'
+  - ^
+  - _
+  - '`'
+  - a
+  - b
+  - c
+  - d
+  - e
+  - f
+  - g
+  - h
+  - i
+  - j
+  - k
+  - l
+  - m
+  - n
+  - o
+  - p
+  - q
+  - r
+  - s
+  - t
+  - u
+  - v
+  - w
+  - x
+  - y
+  - z
+  - '{'
+  - '|'
+  - '}'
+  - '~'
+  - °
+  - ·
+  - ×
+  - –
+  - …
+  - ℃
+  - −
+  - 、
+  - 。
+  - 一
+  - 七
+  - 三
+  - 上
+  - 下
+  - 不
+  - 个
+  - 中
+  - 临
+  - 主
+  - 九
+  - 书
+  - 二
+  - 云
+  - 五
+  - 亮
+  - 代
+  - 件
+  - 会
+  - 位
+  - 低
+  - 作
+  - 使
+  - 信
+  - 候
+  - 停
+  - 光
+  - 入
+  - 全
+  - 八
+  - 六
+  - 关
+  - 内
+  - 再
+  - 农
+  - 冷
+  - 击
+  - 分
+  - 切
+  - 初
+  - 制
+  - 前
+  - 功
+  - 加
+  - 务
+  - 动
+  - 区
+  - 十
+  - 单
+  - 卧
+  - 卫
+  - 即
+  - 厅
+  - 历
+  - 厨
+  - 反
+  - 发
+  - 取
+  - 受
+  - 只
+  - 可
+  - 史
+  - 叶
+  - 合
+  - 同
+  - 名
+  - 听
+  - 启
+  - 周
+  - 响
+  - 四
+  - 回
+  - 固
+  - 在
+  - 地
+  - 场
+  - 址
+  - 域
+  - 境
+  - 声
+  - 备
+  - 复
+  - 外
+  - 多
+  - 夜
+  - 大
+  - 天
+  - 失
+  - 子
+  - 安
+  - 定
+  - 客
+  - 室
+  - 家
+  - 密
+  - 对
+  - 小
+  - 尚
+  - 就
+  - 屏
+  - 已
+  - 帘
+  - 常
+  - 幕
+  - 并
+  - 应
+  - 度
+  - 庭
+  - 建
+  - 廿
+  - 开
+  - 式
+  - 当
+  - 影
+  - 待
+  - 微
+  - 快
+  - 态
+  - 恢
+  - 息
+  - 情
+  - 成
+  - 或
+  - 房
+  - 扇
+  - 手
+  - 打
+  - 执
+  - 扫
+  - 报
+  - 择
+  - 按
+  - 换
+  - 据
+  - 捷
+  - 接
+  - 控
+  - 掩
+  - 描
+  - 提
+  - 搜
+  - 播
+  - 操
+  - 收
+  - 放
+  - 数
+  - 断
+  - 新
+  - 旋
+  - 无
+  - 日
+  - 时
+  - 星
+  - 昼
+  - 显
+  - 景
+  - 晴
+  - 智
+  - 暂
+  - 更
+  - 月
+  - 服
+  - 期
+  - 未
+  - 机
+  - 来
+  - 析
+  - 查
+  - 标
+  - 桶
+  - 检
+  - 模
+  - 橙
+  - 次
+  - 止
+  - 正
+  - 此
+  - 步
+  - 每
+  - 气
+  - 法
+  - 测
+  - 消
+  - 添
+  - 温
+  - 湿
+  - 源
+  - 灯
+  - 点
+  - 热
+  - 片
+  - 牙
+  - 状
+  - 独
+  - 环
+  - 现
+  - 理
+  - 用
+  - 由
+  - 白
+  - 目
+  - 看
+  - 眠
+  - 睡
+  - 知
+  - 短
+  - 码
+  - 确
+  - 示
+  - 禁
+  - 离
+  - 秒
+  - 空
+  - 窗
+  - 立
+  - 等
+  - 管
+  - 箱
+  - 米
+  - 系
+  - 索
+  - 红
+  - 线
+  - 组
+  - 绑
+  - 络
+  - 统
+  - 绪
+  - 网
+  - 置
+  - 翻
+  - 背
+  - 能
+  - 腊
+  - 自
+  - 色
+  - 获
+  - 蓝
+  - 藏
+  - 行
+  - 观
+  - 解
+  - 触
+  - 警
+  - 认
+  - 设
+  - 诊
+  - 试
+  - 话
+  - 详
+  - 请
+  - 调
+  - 败
+  - 质
+  - 路
+  - 转
+  - 过
+  - 运
+  - 返
+  - 连
+  - 送
+  - 选
+  - 通
+  - 速
+  - 配
+  - 重
+  - 量
+  - 钟
+  - 钮
+  - 锁
+  - 长
+  - 闭
+  - 闰
+  - 间
+  - 阴
+  - 除
+  - 雨
+  - 雪
+  - 雷
+  - 雾
+  - 音
+  - 页
+  - 预
+  - 题
+  - 风
+  - 餐
+  - 馈
+  - 首
+  - 马
+  - 高
+  - 黄
+  - 默
+  - ！
+  - （
+  - ）
+  - ，
+  - ：
+  - ？
+  - 宣
+  - 州
+- file: assets/font/FacetCN.otf
+  id: font_body
+  size: 23
+  bpp: 4
+  glyphs:
+  - 年
+  - 为
+  - 各
+  - 器
+  - 存
+  - 容
+  - 局
+  - 异
+  - 方
+  - 被
+  - 订
+  - 适
+  - 链
+  - 闲
+  - 阅
+  - 限
+  - 非
+  - 压
+  - 见
+  - ' '
+  - '!'
+  - '"'
+  - '#'
+  - $
+  - '%'
+  - '&'
+  - ''''
+  - (
+  - )
+  - '*'
+  - +
+  - ','
+  - '-'
+  - .
+  - /
+  - '0'
+  - '1'
+  - '2'
+  - '3'
+  - '4'
+  - '5'
+  - '6'
+  - '7'
+  - '8'
+  - '9'
+  - ':'
+  - ;
+  - <
+  - '='
+  - '>'
+  - '?'
+  - '@'
+  - A
+  - B
+  - C
+  - D
+  - E
+  - F
+  - G
+  - H
+  - I
+  - J
+  - K
+  - L
+  - M
+  - N
+  - O
+  - P
+  - Q
+  - R
+  - S
+  - T
+  - U
+  - V
+  - W
+  - X
+  - Y
+  - Z
+  - '['
+  - \
+  - ']'
+  - ^
+  - _
+  - '`'
+  - a
+  - b
+  - c
+  - d
+  - e
+  - f
+  - g
+  - h
+  - i
+  - j
+  - k
+  - l
+  - m
+  - n
+  - o
+  - p
+  - q
+  - r
+  - s
+  - t
+  - u
+  - v
+  - w
+  - x
+  - y
+  - z
+  - '{'
+  - '|'
+  - '}'
+  - '~'
+  - °
+  - ·
+  - ×
+  - –
+  - …
+  - ℃
+  - −
+  - 、
+  - 。
+  - 一
+  - 七
+  - 三
+  - 上
+  - 下
+  - 不
+  - 个
+  - 中
+  - 临
+  - 主
+  - 九
+  - 书
+  - 二
+  - 云
+  - 五
+  - 亮
+  - 代
+  - 件
+  - 会
+  - 位
+  - 低
+  - 作
+  - 使
+  - 信
+  - 候
+  - 停
+  - 光
+  - 入
+  - 全
+  - 八
+  - 六
+  - 关
+  - 内
+  - 再
+  - 农
+  - 冷
+  - 击
+  - 分
+  - 切
+  - 初
+  - 制
+  - 前
+  - 功
+  - 加
+  - 务
+  - 动
+  - 区
+  - 十
+  - 单
+  - 卧
+  - 卫
+  - 即
+  - 厅
+  - 历
+  - 厨
+  - 反
+  - 发
+  - 取
+  - 受
+  - 只
+  - 可
+  - 史
+  - 叶
+  - 合
+  - 同
+  - 名
+  - 听
+  - 启
+  - 周
+  - 响
+  - 四
+  - 回
+  - 固
+  - 在
+  - 地
+  - 场
+  - 址
+  - 域
+  - 境
+  - 声
+  - 备
+  - 复
+  - 外
+  - 多
+  - 夜
+  - 大
+  - 天
+  - 失
+  - 子
+  - 安
+  - 定
+  - 客
+  - 室
+  - 家
+  - 密
+  - 对
+  - 小
+  - 尚
+  - 就
+  - 屏
+  - 已
+  - 帘
+  - 常
+  - 幕
+  - 并
+  - 应
+  - 度
+  - 庭
+  - 建
+  - 廿
+  - 开
+  - 式
+  - 当
+  - 影
+  - 待
+  - 微
+  - 快
+  - 态
+  - 恢
+  - 息
+  - 情
+  - 成
+  - 或
+  - 房
+  - 扇
+  - 手
+  - 打
+  - 执
+  - 扫
+  - 报
+  - 择
+  - 按
+  - 换
+  - 据
+  - 捷
+  - 接
+  - 控
+  - 掩
+  - 描
+  - 提
+  - 搜
+  - 播
+  - 操
+  - 收
+  - 放
+  - 数
+  - 断
+  - 新
+  - 旋
+  - 无
+  - 日
+  - 时
+  - 星
+  - 昼
+  - 显
+  - 景
+  - 晴
+  - 智
+  - 暂
+  - 更
+  - 月
+  - 服
+  - 期
+  - 未
+  - 机
+  - 来
+  - 析
+  - 查
+  - 标
+  - 桶
+  - 检
+  - 模
+  - 橙
+  - 次
+  - 止
+  - 正
+  - 此
+  - 步
+  - 每
+  - 气
+  - 法
+  - 测
+  - 消
+  - 添
+  - 温
+  - 湿
+  - 源
+  - 灯
+  - 点
+  - 热
+  - 片
+  - 牙
+  - 状
+  - 独
+  - 环
+  - 现
+  - 理
+  - 用
+  - 由
+  - 白
+  - 目
+  - 看
+  - 眠
+  - 睡
+  - 知
+  - 短
+  - 码
+  - 确
+  - 示
+  - 禁
+  - 离
+  - 秒
+  - 空
+  - 窗
+  - 立
+  - 等
+  - 管
+  - 箱
+  - 米
+  - 系
+  - 索
+  - 红
+  - 线
+  - 组
+  - 绑
+  - 络
+  - 统
+  - 绪
+  - 网
+  - 置
+  - 翻
+  - 背
+  - 能
+  - 腊
+  - 自
+  - 色
+  - 获
+  - 蓝
+  - 藏
+  - 行
+  - 观
+  - 解
+  - 触
+  - 警
+  - 认
+  - 设
+  - 诊
+  - 试
+  - 话
+  - 详
+  - 请
+  - 调
+  - 败
+  - 质
+  - 路
+  - 转
+  - 过
+  - 运
+  - 返
+  - 连
+  - 送
+  - 选
+  - 通
+  - 速
+  - 配
+  - 重
+  - 量
+  - 钟
+  - 钮
+  - 锁
+  - 长
+  - 闭
+  - 闰
+  - 间
+  - 阴
+  - 除
+  - 雨
+  - 雪
+  - 雷
+  - 雾
+  - 音
+  - 页
+  - 预
+  - 题
+  - 风
+  - 餐
+  - 馈
+  - 首
+  - 马
+  - 高
+  - 黄
+  - 默
+  - ！
+  - （
+  - ）
+  - ，
+  - ：
+  - ？
+  - 宣
+  - 州
+- file: assets/font/BarlowCondensed_400Regular.ttf
+  id: num18
+  size: 18
+  bpp: 8
+  glyphs:
+  - '0'
+  - '1'
+  - '2'
+  - '3'
+  - '4'
+  - '5'
+  - '6'
+  - '7'
+  - '8'
+  - '9'
+  - '-'
+  - +
+  - ':'
+  - .
+  - '%'
+  - °
+  - C
+  - ' '
+  - p
+  - m
+  - /
+  - h
+  - P
+  - a
+  - k
+- file: assets/font/BarlowCondensed_400Regular.ttf
+  id: num24
+  size: 24
+  bpp: 8
+  glyphs:
+  - '0'
+  - '1'
+  - '2'
+  - '3'
+  - '4'
+  - '5'
+  - '6'
+  - '7'
+  - '8'
+  - '9'
+  - '-'
+  - +
+  - ':'
+  - .
+  - '%'
+  - °
+  - C
+  - ' '
+  - p
+  - m
+  - /
+  - h
+  - P
+  - a
+  - k
+- file: assets/font/BarlowCondensed_400Regular.ttf
+  id: num32
+  size: 32
+  bpp: 8
+  glyphs:
+  - '0'
+  - '1'
+  - '2'
+  - '3'
+  - '4'
+  - '5'
+  - '6'
+  - '7'
+  - '8'
+  - '9'
+  - '-'
+  - +
+  - ':'
+  - .
+  - '%'
+  - °
+  - C
+  - ' '
+  - p
+  - m
+  - /
+  - h
+  - P
+  - a
+  - k
+- file: assets/font/BarlowCondensed_400Regular.ttf
+  id: num55
+  size: 55
+  bpp: 8
+  glyphs:
+  - '0'
+  - '1'
+  - '2'
+  - '3'
+  - '4'
+  - '5'
+  - '6'
+  - '7'
+  - '8'
+  - '9'
+  - '-'
+  - +
+  - ':'
+  - .
+  - '%'
+  - °
+  - C
+  - ' '
+  - p
+  - m
+  - /
+  - h
+  - P
+  - a
+  - k
+- file: assets/font/BarlowCondensed_400Regular.ttf
+  id: num79
+  size: 79
+  bpp: 8
+  glyphs:
+  - '0'
+  - '1'
+  - '2'
+  - '3'
+  - '4'
+  - '5'
+  - '6'
+  - '7'
+  - '8'
+  - '9'
+  - '-'
+  - +
+  - ':'
+  - .
+  - '%'
+  - °
+  - C
+  - ' '
+  - p
+  - m
+  - /
+  - h
+  - P
+  - a
+  - k
+- file: assets/font/BarlowCondensed_400Regular.ttf
+  id: num103
+  size: 103
+  bpp: 8
+  glyphs:
+  - '0'
+  - '1'
+  - '2'
+  - '3'
+  - '4'
+  - '5'
+  - '6'
+  - '7'
+  - '8'
+  - '9'
+  - '-'
+  - +
+  - ':'
+  - .
+  - '%'
+  - °
+  - C
+  - ' '
+  - p
+  - m
+  - /
+  - h
+  - P
+  - a
+  - k
+lvgl:
+  id: facet_ui_component
+  displays: lcd
+  touchscreens: touch
+  rotation: 90
+  buffer_size: 100%
+  bg_color: 461586
+  text_font: font_small
+  text_color: 16054527
+  pages:
+  - id: home_page
+    bg_color: 461586
+    widgets:
+    - image:
+        src: i_back_38
+        hidden: true
+    - line:
+        points:
+        - - 0
+          - 0
+        - - 1
+          - 1
+        hidden: true
+  - id: setup_page
+    bg_color: 461586
+    widgets:
+    - label:
+        id: setup_title
+        x: 0
+        y: 12
+        text: 连接网络
+        text_font: font_body
+        text_color: 15988476
+        width: 480
+        text_align: CENTER
+    - label:
+        id: setup_instruction
+        x: 0
+        y: 43
+        text: 扫码加入临时热点
+        text_font: font_small
+        text_color: 15988476
+        width: 480
+        text_align: CENTER
+    - qrcode:
+        id: wifi_qr
+        x: 22
+        y: 79
+        size: 200
+        text: !secret 'setup_wifi_qr'
+    - label:
+        id: setup_ssid_l
+        x: 248
+        y: 78
+        text: 热点
+        text_font: font_small
+        text_color: 15988476
+        width: 210
+    - label:
+        id: setup_ssid_v
+        x: 248
+        y: 104
+        text: !secret 'setup_ssid'
+        text_font: font_body
+        text_color: 15988476
+        width: 210
+        long_mode: DOT
+    - label:
+        id: setup_url
+        x: 248
+        y: 143
+        text: 192.168.4.1
+        text_font: num24
+        text_color: 15988476
+        width: 210
+    - label:
+        id: setup_tip
+        x: 248
+        y: 172
+        text: 选择家中 Wi-Fi
+        text_font: font_small
+        text_color: 15988476
+        width: 210
+    - button:
+        id: dpp_page_open
+        x: 248
+        y: 208
+        width: 210
+        height: 46
+        bg_color: 1063544
+        radius: 0
+        border_width: 0
+        pad_all: 0
+        widgets:
+        - label:
+            id: dpp_page_text
+            x: 0
+            y: 9
+            text: Android 快速扫码
+            text_font: font_small
+            text_color: 15988476
+            width: 210
+            text_align: CENTER
+        on_click:
+          then:
+          - lambda: !lambda 'facet_ui::dpp_from_setup=true;'
+          - lvgl.page.show: dpp_page
+    - button:
+        id: setup_back
+        x: 248
+        y: 260
+        width: 210
+        height: 46
+        bg_color: 1063544
+        radius: 0
+        border_width: 0
+        pad_all: 0
+        widgets:
+        - label:
+            id: setup_back_txt
+            x: 0
+            y: 9
+            text: 返回
+            text_font: font_small
+            text_color: 15988476
+            width: 210
+            text_align: CENTER
+        on_click:
+          then:
+          - lvgl.page.show: home_page
+  - id: dpp_page
+    bg_color: 461586
+    widgets:
+    - label:
+        id: dpp_title
+        x: 0
+        y: 12
+        text: Wi-Fi Easy Connect
+        text_font: font_body
+        text_color: 15988476
+        width: 480
+        text_align: CENTER
+    - label:
+        id: dpp_tip
+        x: 0
+        y: 43
+        text: Android 扫码配网
+        text_font: font_small
+        text_color: 15988476
+        width: 480
+        text_align: CENTER
+    - qrcode:
+        id: dpp_qr
+        x: 22
+        y: 79
+        size: 200
+        text: DPP pending
+    - label:
+        id: dpp_wait
+        x: 248
+        y: 104
+        text: 等待配网
+        text_font: font_body
+        text_color: 15988476
+        width: 210
+    - button:
+        id: dpp_back
+        x: 248
+        y: 260
+        width: 210
+        height: 46
+        bg_color: 1063544
+        radius: 0
+        border_width: 0
+        pad_all: 0
+        widgets:
+        - label:
+            id: dpp_back_t
+            x: 0
+            y: 9
+            text: 返回
+            text_font: font_small
+            text_color: 15988476
+            width: 210
+            text_align: CENTER
+        on_click:
+          then:
+          - if:
+              condition:
+                lambda: !lambda 'return facet_ui::dpp_from_setup;'
+              then:
+              - lvgl.page.show: setup_page
+              else:
+              - lvgl.page.show: home_page
+script:
+- id: facet_forecast
+  mode: parallel
+  max_runs: 3
+  parameters:
+    entity: string
+    kind: string
+    mode: int
+    seq: int
+  then:
+  - homeassistant.action:
+      action: weather.get_forecasts
+      data:
+        entity_id: !lambda 'return entity;'
+        type: !lambda 'return kind;'
+      capture_response: true
+      response_template: '{% set out = namespace(rows=[]) %}{% set entry = response.values() | list | first | default({})
+        %}{% for r in entry.get(''forecast'',[]) %}{% set t = as_local(as_datetime(r.datetime)) %}{% set out.rows
+        = out.rows + [{''date'':t.strftime(''%m/%d''),''time'':t.strftime(''%H:%M''),''weekday'':t.weekday(),''day'':r.get(''is_daytime'',none),''condition'':r.get(''condition'',''unknown''),''temperature'':r.get(''temperature'',none),''low'':r.get(''templow'',none),''pop'':r.get(''precipitation_probability'',none),''wind'':r.get(''wind_speed'',none)}]
+        %}{% endfor %}{{ {''rows'':out.rows} }}'
+      on_success:
+      - lambda: !lambda 'facet_ui::forecast_result(response,mode,(uint32_t)seq);'
+      on_error:
+      - lambda: !lambda 'facet_ui::forecast_error(mode,(uint32_t)seq);'
+- id: facet_sync
+  mode: restart
+  then:
+  - delay: 650ms
+  - if:
+      condition:
+        api.connected: {}
+      then:
+      - homeassistant.event:
+          event: esphome.facet_catalog_request
+      - delay: 2s
+      - homeassistant.event:
+          event: esphome.facet_catalog_request
+- id: facet_command
+  mode: parallel
+  max_runs: 3
+  parameters:
+    service: string
+    entity: string
+    key: string
+    value: string
+    seq: int
+  then:
+  - if:
+      condition:
+        lambda: !lambda 'return key == "" && id(facet_api).is_connected(true);'
+      then:
+      - homeassistant.action:
+          action: !lambda 'return service;'
+          data:
+            entity_id: !lambda 'return entity;'
+          on_success:
+          - lambda: !lambda 'facet_ui::done((uint32_t)seq,true);'
+          on_error:
+          - lambda: !lambda 'facet_ui::done((uint32_t)seq,false);'
+  - if:
+      condition:
+        lambda: !lambda 'return key == "position" && id(facet_api).is_connected(true);'
+      then:
+      - homeassistant.action:
+          action: !lambda 'return service;'
+          data:
+            entity_id: !lambda 'return entity;'
+            position: !lambda 'return value;'
+          on_success:
+          - lambda: !lambda 'facet_ui::done((uint32_t)seq,true);'
+          on_error:
+          - lambda: !lambda 'facet_ui::done((uint32_t)seq,false);'
+  - if:
+      condition:
+        lambda: !lambda 'return key == "tilt_position" && id(facet_api).is_connected(true);'
+      then:
+      - homeassistant.action:
+          action: !lambda 'return service;'
+          data:
+            entity_id: !lambda 'return entity;'
+            tilt_position: !lambda 'return value;'
+          on_success:
+          - lambda: !lambda 'facet_ui::done((uint32_t)seq,true);'
+          on_error:
+          - lambda: !lambda 'facet_ui::done((uint32_t)seq,false);'
+  - if:
+      condition:
+        lambda: !lambda 'return key == "temperature" && id(facet_api).is_connected(true);'
+      then:
+      - homeassistant.action:
+          action: !lambda 'return service;'
+          data:
+            entity_id: !lambda 'return entity;'
+            temperature: !lambda 'return value;'
+          on_success:
+          - lambda: !lambda 'facet_ui::done((uint32_t)seq,true);'
+          on_error:
+          - lambda: !lambda 'facet_ui::done((uint32_t)seq,false);'
+  - if:
+      condition:
+        lambda: !lambda 'return key == "brightness_pct" && id(facet_api).is_connected(true);'
+      then:
+      - homeassistant.action:
+          action: !lambda 'return service;'
+          data:
+            entity_id: !lambda 'return entity;'
+            brightness_pct: !lambda 'return value;'
+          on_success:
+          - lambda: !lambda 'facet_ui::done((uint32_t)seq,true);'
+          on_error:
+          - lambda: !lambda 'facet_ui::done((uint32_t)seq,false);'
+  - if:
+      condition:
+        lambda: !lambda 'return key == "percentage" && id(facet_api).is_connected(true);'
+      then:
+      - homeassistant.action:
+          action: !lambda 'return service;'
+          data:
+            entity_id: !lambda 'return entity;'
+            percentage: !lambda 'return value;'
+          on_success:
+          - lambda: !lambda 'facet_ui::done((uint32_t)seq,true);'
+          on_error:
+          - lambda: !lambda 'facet_ui::done((uint32_t)seq,false);'
+  - if:
+      condition:
+        lambda: !lambda 'return key == "volume_level" && id(facet_api).is_connected(true);'
+      then:
+      - homeassistant.action:
+          action: !lambda 'return service;'
+          data:
+            entity_id: !lambda 'return entity;'
+            volume_level: !lambda 'return value;'
+          on_success:
+          - lambda: !lambda 'facet_ui::done((uint32_t)seq,true);'
+          on_error:
+          - lambda: !lambda 'facet_ui::done((uint32_t)seq,false);'
+  - if:
+      condition:
+        lambda: !lambda 'return key == "hvac_mode" && id(facet_api).is_connected(true);'
+      then:
+      - homeassistant.action:
+          action: !lambda 'return service;'
+          data:
+            entity_id: !lambda 'return entity;'
+            hvac_mode: !lambda 'return value;'
+          on_success:
+          - lambda: !lambda 'facet_ui::done((uint32_t)seq,true);'
+          on_error:
+          - lambda: !lambda 'facet_ui::done((uint32_t)seq,false);'
+  - if:
+      condition:
+        lambda: !lambda 'return key == "fan_mode" && id(facet_api).is_connected(true);'
+      then:
+      - homeassistant.action:
+          action: !lambda 'return service;'
+          data:
+            entity_id: !lambda 'return entity;'
+            fan_mode: !lambda 'return value;'
+          on_success:
+          - lambda: !lambda 'facet_ui::done((uint32_t)seq,true);'
+          on_error:
+          - lambda: !lambda 'facet_ui::done((uint32_t)seq,false);'
+- id: facet_open_setup
+  then:
+  - lvgl.page.show: setup_page
+- id: facet_open_dpp
+  then:
+  - lvgl.page.show: dpp_page
+- id: facet_tone
+  mode: single
+  parameters:
+    kind: int
+    volume: int
+  then:
+  - if:
+      condition:
+        lambda: !lambda 'return volume > 0 && id(facet_speaker).is_stopped() && (id(facet_player).state == media_player::MEDIA_PLAYER_STATE_IDLE
+          || id(facet_player).state == media_player::MEDIA_PLAYER_STATE_OFF || id(facet_player).state == media_player::MEDIA_PLAYER_STATE_ON
+          || id(facet_player).state == media_player::MEDIA_PLAYER_STATE_NONE);'
+      then:
+      - lambda: !lambda 'facet_ui::tone_saved_volume=id(facet_speaker).get_volume();facet_ui::tone_saved_mute=id(facet_speaker).get_mute_state();id(facet_speaker).set_volume(1.0f);id(facet_speaker).set_mute_state(false);id(facet_speaker).set_audio_stream_info(audio::AudioStreamInfo(16,1,16000));id(facet_speaker).start();'
+      - wait_until:
+          condition:
+            speaker.is_playing: facet_speaker
+          timeout: 1200ms
+      - lambda: !lambda |-
+          if(id(facet_speaker).is_running()){
+          std::vector<uint8_t> out(4160,0);
+          float amp=std::clamp(volume,0,100)*280.0f;
+          float freq=kind?390.0f:1040.0f;
+          for(int i=320;i<1760;i++){float env=std::min(1.0f,std::min((i-320)/100.0f,(1759-i)/220.0f));int16_t sample=(int16_t)(amp*env*sinf(6.2831853f*freq*i/16000.0f));out[i*2]=sample&255;out[i*2+1]=(sample>>8)&255;}
+          auto n=id(facet_speaker).play(out.data(),out.size(),0);ESP_LOGI("facet_sound","PCM queued: %u/%u bytes",(unsigned)n,(unsigned)out.size());
+          }else ESP_LOGW("facet_sound","Speaker did not start");
+          id(facet_speaker).finish();
+      - wait_until:
+          condition:
+            speaker.is_stopped: facet_speaker
+          timeout: 1500ms
+      - lambda: !lambda 'id(facet_speaker).set_volume(facet_ui::tone_saved_volume);id(facet_speaker).set_mute_state(facet_ui::tone_saved_mute);'
+interval:
+- interval: 150ms
+  then:
+  - lambda: !lambda |2
+
+       auto tm=id(ha_time).now();auto d=facet_discovery::get();
+       facet_ui::tick(id(facet_api).is_connected(true),id(facet_wifi).is_connected(),id(room_temp).state,id(room_humi).state,id(room_co2).state,id(ip_addr).state,d.first,d.second,tm.is_valid()?tm.year:0,tm.month,tm.day_of_month,tm.day_of_week,tm.hour,tm.minute);
+json: {}

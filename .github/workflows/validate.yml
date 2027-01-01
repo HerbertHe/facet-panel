@@ -1,0 +1,26 @@
+name: Validate firmware
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements-dev.txt
+      - run: python tools/init_secrets.py
+      - run: |
+          python tests/render_assets_check.py
+          python tests/alert_font_check.py
+          python tests/font_optimization_check.py
+          c++ -std=c++17 tests/lunar_test.cpp -o /tmp/facet-lunar-test
+          /tmp/facet-lunar-test
+      - name: Build with disposable local credentials
+        run: esphome compile facet-panel.yaml

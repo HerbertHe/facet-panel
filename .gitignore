@@ -1,0 +1,14 @@
+secrets.yaml
+.env
+.esphome/
+.pio/
+.venv/
+__pycache__/
+*.pyc
+*.log
+*.bin
+*.elf
+*.map
+.DS_Store
+backup*/
+firmware/

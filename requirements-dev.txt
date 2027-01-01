@@ -1,0 +1,5 @@
+esphome==2026.11.2
+fonttools
+CairoSVG
+Pillow
+PyYAML
