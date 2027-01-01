@@ -52,6 +52,8 @@ def render(name):
         text(45,127,'示例城市',18,MUTED)
         text(22,162,'2027年06月15日 · 周二',18,MUTED)
         text(22,195,'农历五月十一',18,DIM)
+        icon('alert',27,234,28,HOT);text(63,230,'黄色预警',23,HOT)
+        icon('bell',24,279,34,BLUE);text(63,278,'通知',23,BLUE);d.rectangle((208,292,215,299),fill=BLUE)
         icon('partly',250,30,58,HOT)
         text(460,29,'26°C',55,WHITE,True,'rt')
         icon('up',322,97,22,HOT);text(348,96,'29°',24,HOT,True)
@@ -59,16 +61,24 @@ def render(name):
         d.line((248,145,462,145),fill='#202b3b')
         text(250,162,'室内',18,MUTED)
         for x,k,v,u in [(239,'thermo','23.5','°C'),(317,'drop','48','%'),(395,'air','612','ppm')]:
-            icon(k,x+23,207,27,BLUE)
-            text(x+36,244,v,32,WHITE,True,'mt')
-            text(x+36,282,u,18,MUTED,True,'mt')
+            icon(k,x+25,207,22,MUTED)
+            text(x+36,239,v,32,WHITE,True,'mt')
+            text(x+36,267,u,18,DIM,True,'mt')
     elif name=='family':
         head('家庭',back=False)
         tile(12,60,223,78,'rooms','房间')
         tile(245,60,223,78,'switch','快捷开关')
         tile(12,145,223,78,'scene','场景')
         tile(245,145,223,78,'home','3D 家庭')
-        tile(12,230,456,78,'settings','设置')
+        tile(12,230,223,78,'bell','通知','新消息')
+        tile(245,230,223,78,'settings','设置')
+    elif name=='notice':
+        head('通知','1/2')
+        d.rectangle((12,60,467,237),fill=TILE)
+        text(28,78,'自动化执行完成。',23)
+        text(28,112,'这是示例通知。',23)
+        d.rectangle((12,248,467,307),fill=TILE)
+        icon('sound',27,261,34);text(75,260,'播报',23);text(446,264,'点击播报',18,MUTED,anchor='rt')
     elif name=='rooms':
         head('房间','1/1')
         for j,(i,t) in enumerate([('sofa','客厅'),('bed','卧室'),('kitchen','厨房'),('desk','书房')]):
@@ -89,5 +99,5 @@ def render(name):
             text(x+46,y+24,v,32,WHITE,True)
     img.save(OUT/(name+'.png'), optimize=True)
 
-for name in ('home','family','rooms','weather'):
+for name in ('home','family','rooms','weather','notice'):
     render(name)

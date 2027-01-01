@@ -9,7 +9,7 @@ esphome:
   name_add_mac_suffix: true
   project:
     name: facethome.facet-panel
-    version: 0.2.0-beta.2
+    version: 0.2.0-beta.3
   min_version: 2026.11.2
   includes:
   - facet_discovery.h
@@ -17,6 +17,7 @@ esphome:
   - facet_network.h
   - facet_catalog.h
   - facet_feedback.h
+  - facet_notice.h
   - facet_ui.h
   - facet_compact_font_reader.h
   - facet_compact_font_target.h
@@ -352,7 +353,7 @@ esphome:
         facet_ui::forecast_fn=[](std::string entity,std::string kind,int mode,uint32_t seq){id(facet_forecast).execute(entity,kind,mode,(int)seq);};
         facet_ui::restart_fn=[](){id(restart_button).press();};
         facet_ui::sync_fn=[](){id(facet_sync).execute();};
-        facet_ui::notice_read_fn=[](std::string message){id(facet_notice_read).execute(message);};
+        facet_ui::notice_read_fn=[](std::string message,std::string request_id){id(facet_notice_read).execute(message,request_id);};
         facet_ui::discover_fn=[](){facet_discovery::start();};
         facet_ui::discovered_list=[](){return facet_discovery::list();};
         facet_ui::setup_fn=[](){id(facet_open_setup).execute();};
@@ -522,6 +523,12 @@ api:
       message: string
     then:
     - lambda: !lambda 'facet_ui::receive_notice(message);'
+  - action: notice_read_result
+    variables:
+      request_id: string
+      success: bool
+    then:
+    - lambda: !lambda 'facet_ui::notice_read_result(request_id,success);'
   - action: panel_context
     variables:
       payload: string
@@ -2716,6 +2723,8 @@ font:
   - 实
   - 维
   - 进
+  - 条
+  - 求
 - file: assets/font/FacetCN.otf
   id: font_body
   size: 23
@@ -3148,6 +3157,8 @@ font:
   - 实
   - 维
   - 进
+  - 条
+  - 求
 - file: assets/font/BarlowCondensed_400Regular.ttf
   id: num18
   size: 18
@@ -3563,12 +3574,14 @@ script:
   mode: single
   parameters:
     message: string
+    request_id: string
   then:
   - homeassistant.event:
       event: esphome.facet_notice_read
       data:
         panel: !lambda 'return esphome::App.get_name();'
         message: !lambda 'return message;'
+        request_id: !lambda 'return request_id;'
 - id: facet_command
   mode: parallel
   max_runs: 3

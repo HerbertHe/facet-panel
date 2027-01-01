@@ -20,12 +20,14 @@
 #include <vector>
 #include "facet_catalog.h"
 #include "facet_feedback.h"
+#include "facet_notice.h"
 #include "facet_lunar.h"
 #include "facet_network.h"
 #include "esphome/components/bluetooth_proxy/bluetooth_proxy.h"
 #include "esphome/components/esp32_ble_tracker/esp32_ble_tracker.h"
 #include "esp_heap_caps.h"
 #include "esp_timer.h"
+#include "esp_random.h"
 namespace facet_ui {
 using std::string;
 using std::vector;
@@ -40,7 +42,7 @@ struct Device {
  bool favorite=false;
 };
 struct Area {string id,name;vector<Device> devices;};
-struct Home {string weather_id,pressure_unit,wind_unit,visibility_unit,temp_unit,city,condition,lunar,wtitle,wtext,wguide,wsender,wissued,wcolor,wtype,wstate,mesh_state;int mesh_devices=-1,mesh_sessions=-1;float outside=NAN,inside=NAN,humidity=NAN,co2=NAN,high=NAN,low=NAN,pressure=NAN,out_humidity=NAN,wind=NAN,visibility=NAN;};
+struct Home {string weather_id,pressure_unit,wind_unit,visibility_unit,temp_unit,city,condition,lunar,wtitle,wtext,wguide,wsender,wissued,wcolor,wtype,wstate,mesh_state;int mesh_devices=-1,mesh_sessions=-1,notice_tts=-1;float outside=NAN,inside=NAN,humidity=NAN,co2=NAN,high=NAN,low=NAN,pressure=NAN,out_humidity=NAN,wind=NAN,visibility=NAN;};
 struct Box {int x,y,w,h;lv_obj_t *view;Callback click,hold;std::function<void(int)> drag;bool contains(int px,int py)const{return px>=x&&py>=y&&px<x+w&&py<y+h;}};
 struct LocalSettings { uint8_t volume=35, sound=1, sleep=60, bright=70, notice_volume=45, sleep_code=1; uint32_t version=0xF017A001; };
 inline LocalSettings settings;
@@ -119,7 +121,9 @@ inline Callback restart_fn,sync_fn,discover_fn,setup_fn,dpp_fn,notice_test_fn;
 inline std::function<void(bool,int)> backlight_fn;
 inline std::function<void(int,int)> sound_fn;
 inline std::function<void(int)> notice_volume_fn;
-inline std::function<void(string)> notice_read_fn;
+inline std::function<void(string,string)> notice_read_fn;
+inline facet_notice::ReadRequest notice_read;
+inline string notice_parent="home";
 inline vector<string> notices;
 inline bool notice_received=false;
 inline Send send_fn;
@@ -215,7 +219,10 @@ inline void receive_notice(string message){
  notices.push_back(std::move(message));notice_received=true;
  if(screen=="home"||screen=="hub"||screen=="notice")dirty=true;
 }
-inline void open_notices(){notice_received=false;go("notice",std::max(0,(int)notices.size()-1));}
+inline void open_notices(){notice_parent=screen;notice_received=false;go("notice",std::max(0,(int)notices.size()-1));}
+inline bool speech_ready(){return connected&&environment.notice_tts==1&&bool(notice_read_fn);}
+inline void request_notice_read(const string&message){if(notice_read.start(message,esphome::millis(),speech_ready())){dirty=true;notice_read_fn(message,notice_read.id);}}
+inline void notice_read_result(const string&id,bool success){if(notice_read.reply(id,success,esphome::millis())&&screen=="notice")dirty=true;}
 inline void back();
 inline void head(const string&s,const string&count="",bool allow=true){
  if(allow){icon(content,"back",15,10,38);add_box(0,0,60,60,nullptr,[]{back();});}
@@ -429,7 +436,10 @@ inline void render_home(){
  icon(content,"location",21,127,18,MUTED);label(content,city,45,city_y,185,29,cf,MUTED);
  label(content,date_text,22,162,216,31,small,MUTED);
  if(!lunar_text.empty())label(content,lunar_text,22,195,215,29,small,DIM);
- if(warn){icon(content,"alert",22,251,28,warning_color());label(content,warning_level()+"预警",60,250,168,32,body,warning_color());add_box(12,239,219,63,nullptr,[]{go("alert");});}
+ if(warn){const auto&r=facet_notice::HOME_WARNING;auto*line=obj(content,r.x,r.y,r.w,r.h,BG,true);icon(line,"alert",15,8,28,warning_color());label(line,warning_level()+"预警",51,4,153,34,body,warning_color());add_box(r.x,r.y,r.w,r.h,line,[]{go("alert");});}
+ // Reserve a left-column notification row below the lunar date / warning. It
+ // never shares the right-column weather or metric touch/label bounds.
+ {const auto&r=facet_notice::HOME_NOTICE;auto*line=obj(content,r.x,r.y,r.w,r.h,BG,true);uint32_t c=notice_received?BLUE:MUTED;icon(line,"bell",12,5,34,c);label(line,"通知",51,4,138,34,body,c);if(notice_received)obj(line,196,18,8,8,BLUE);add_box(r.x,r.y,r.w,r.h,line,[]{open_notices();});}
  render_weather_summary(250,460,30,58);
  weather_range(318,460,96);
  add_box(239,13,233,125,nullptr,[]{open_weather();});
@@ -438,7 +448,7 @@ inline void render_home(){
  home_center_metric("thermo",environment.inside,1,"°C",239,73,207);
  home_center_metric("drop",environment.humidity,0,"%",317,73,207);
  home_center_metric("air",environment.co2,0,"ppm",395,73,207);
- if(!notices.empty()){icon(content,"bell",430,281,34,notice_received?BLUE:MUTED);add_box(415,272,60,48,nullptr,[]{open_notices();});}
+
 }
 inline void scroll_forecast(int value){
  scroll=std::clamp(value,0,forecast_scroll_max);
@@ -665,7 +675,9 @@ inline void render(){
  if(screen=="home"){render_home();return;}
  if(screen=="weather"){render_weather();return;}
  if(screen=="net_diag"){render_network();return;}
- if(screen=="hub"){head("家庭","",false);if(!notices.empty()){icon(content,"bell",428,10,34,notice_received?BLUE:MUTED);add_box(410,0,68,60,nullptr,[]{open_notices();});}tile(12,60,223,78,"rooms","房间","",TILE,[]{go("rooms");});tile(245,60,223,78,"switch","快捷开关","",TILE,[]{go("quick");});tile(12,145,223,78,"scene","场景","",TILE,[]{go("scenes");});tile(245,145,223,78,"home","3D 家庭","",TILE,[]{go("home3d");});tile(12,230,456,78,"settings","设置","",TILE,[]{go("settings");});}
+ if(screen=="hub"){head("家庭","",false);tile(12,60,223,78,"rooms","房间","",TILE,[]{go("rooms");});tile(245,60,223,78,"switch","快捷开关","",TILE,[]{go("quick");});tile(12,145,223,78,"scene","场景","",TILE,[]{go("scenes");});tile(245,145,223,78,"home","3D 家庭","",TILE,[]{go("home3d");});const auto&n=facet_notice::HUB_NOTICE;const auto&s=facet_notice::HUB_SETTINGS;
+ tile(n.x,n.y,n.w,n.h,"bell","通知",notice_received?"新消息":notices.empty()?"暂无":std::to_string(notices.size())+" 条",notice_received?ON:TILE,[]{open_notices();},{},notice_received?BLUE:WHITE);
+ tile(s.x,s.y,s.w,s.h,"settings","设置","",TILE,[]{go("settings");});}
  else if(screen=="home3d"){
   head("3D 家庭");
   // Explicit white quiet zone: at least 32px around a 176px QR matrix.
@@ -782,7 +794,7 @@ inline void render(){
   tile(245,190,223,120,"ha","Native API",connected?"已连接":"未连接",connected?ON:TILE);
  }
  else if(screen=="system_info"){head("设备信息");tile(12,60,456,120,"info","JC3248W535","480 × 320",TILE);tile(12,190,456,120,"server","ESP32-S3","BLE / Wi-Fi",TILE);}
- else if(screen=="firmware"){head("固件信息");tile(12,60,456,248,"download","FACET 0.2.0-beta.2","ESPHome OTA",TILE);}
+ else if(screen=="firmware"){head("固件信息");tile(12,60,456,248,"download","FACET 0.2.0-beta.3","ESPHome OTA",TILE);}
  else if(screen=="alert"){
   head("天气预警");
   const uint32_t c=warning_color(), bg=c==0xff938b?RED:c==0xffab66?0x673314:c==0xffd36b?0x57400f:0x123b68;
@@ -833,7 +845,12 @@ inline void render(){
   int total=std::max(height,(int)sz.y+5);alert_scroll_max=std::max(0,total-height);scroll=std::clamp(scroll,0,alert_scroll_max);
   alert_stack=obj(region,0,-scroll,width,total,TILE,true);auto*l=label(alert_stack,message,0,0,width,total,body);lv_label_set_long_mode(l,LV_LABEL_LONG_MODE_WRAP);lv_obj_set_style_text_line_space(l,2,0);
   if(alert_scroll_max){int thumb=std::max(18,height*height/total);alert_scrollbar=obj(card,443,12+(height-thumb)*scroll/alert_scroll_max,3,thumb,BLUE);}
-  if(stored&&connected&&notice_read_fn)tile(12,248,456,60,"sound","播报","",TILE,[message]{if(notice_read_fn)notice_read_fn(message);});
+  const auto&r=facet_notice::NOTICE_READ;bool ready=stored&&speech_ready();bool waiting=notice_read.state==facet_notice::ReadRequest::WAIT;
+  bool match=stored&&notice_read.message==message;string speech_status=!stored?"暂无通知":!connected?"HA 离线":environment.notice_tts!=1?"不可用":waiting?"请求中":"点击播报";
+  if(match)switch(notice_read.state){case facet_notice::ReadRequest::WAIT:speech_status="请求中";break;case facet_notice::ReadRequest::ACCEPT:speech_status="已接受";break;case facet_notice::ReadRequest::FAILED:speech_status="播报失败";break;case facet_notice::ReadRequest::UNCONFIRMED:speech_status="未确认";break;default:break;}
+  uint32_t color=ready?TILE:GRAY,accent=ready?WHITE:MUTED;
+  auto*read=obj(content,r.x,r.y,r.w,r.h,color);icon(read,"sound",15,13,34,accent);label(read,"播报",63,12,150,38,body,accent);label(read,speech_status,215,16,220,30,small,MUTED,LV_TEXT_ALIGN_RIGHT);
+  if(ready&&!waiting)add_box(r.x,r.y,r.w,r.h,read,[message]{request_notice_read(message);});
  }
 
 }
@@ -841,7 +858,8 @@ inline void back(){
  if(screen=="room")go("rooms");else if(screen=="device"||screen=="info")go(return_view);
  else if(screen=="cover"||screen=="tilt"||screen=="hvac"||screen=="hvac_fan")go("device");
  else if(screen=="confirm"){confirmation={};go(command_view);}
- else if(screen=="home"||screen=="hub"||screen=="alert"||screen=="weather"||screen=="notice")go("home");
+ else if(screen=="notice")go(notice_parent);
+ else if(screen=="home"||screen=="hub"||screen=="alert"||screen=="weather")go("home");
  else if(screen=="rooms"||screen=="quick"||screen=="scenes"||screen=="settings"||screen=="home3d")go("hub");
  else if(screen=="sleep")go("appearance");
  else if(screen=="touch_sound"||screen=="notice_sound")go("sound");
@@ -898,6 +916,7 @@ inline void event(lv_event_t*e){
  }
 }
 inline void init(lv_obj_t*screen_obj,const lv_font_t*b,const lv_font_t*s,const lv_font_t*h,const lv_font_t*z,const lv_font_t*a,const lv_font_t*d,const lv_font_t*e,const lv_font_t*f,const lv_font_t*g){
+ notice_read.boot_nonce=(uint64_t(esp_random())<<32)|esp_random();
  root=screen_obj;body=b;small=s;header_font=h;n18=z;n24=a;n32=d;n55=e;n79=f;n103=g;
  lv_obj_set_style_bg_color(root,lv_color_hex(BG),0);lv_obj_set_style_pad_all(root,0,0);lv_obj_remove_flag(root,LV_OBJ_FLAG_SCROLLABLE);
  content=obj(root,0,0,480,320,BG);overlay=obj(root,0,0,480,320,BG,true);lv_obj_add_flag(overlay,LV_OBJ_FLAG_CLICKABLE);lv_obj_add_event_cb(overlay,event,LV_EVENT_ALL,nullptr);
@@ -959,10 +978,10 @@ inline void finish_catalog(const string&t,int protocol){
 inline void finish(const string&t){finish_catalog(t,1);}
 inline void finish_v2(const string&t){finish_catalog(t,2);}
 inline bool context_equal(const Home&a,const Home&b){
- return std::tie(a.weather_id,a.pressure_unit,a.wind_unit,a.visibility_unit,a.city,a.condition,a.wtitle,a.wtext,a.wguide,a.wsender,a.wissued,a.wcolor,a.wtype,a.wstate,a.mesh_state,a.mesh_devices,a.mesh_sessions)==std::tie(b.weather_id,b.pressure_unit,b.wind_unit,b.visibility_unit,b.city,b.condition,b.wtitle,b.wtext,b.wguide,b.wsender,b.wissued,b.wcolor,b.wtype,b.wstate,b.mesh_state,b.mesh_devices,b.mesh_sessions)&&
+ return std::tie(a.weather_id,a.pressure_unit,a.wind_unit,a.visibility_unit,a.city,a.condition,a.wtitle,a.wtext,a.wguide,a.wsender,a.wissued,a.wcolor,a.wtype,a.wstate,a.mesh_state,a.mesh_devices,a.mesh_sessions,a.notice_tts)==std::tie(b.weather_id,b.pressure_unit,b.wind_unit,b.visibility_unit,b.city,b.condition,b.wtitle,b.wtext,b.wguide,b.wsender,b.wissued,b.wcolor,b.wtype,b.wstate,b.mesh_state,b.mesh_devices,b.mesh_sessions,b.notice_tts)&&
  number_equal(a.high,b.high)&&number_equal(a.low,b.low)&&number_equal(a.pressure,b.pressure)&&number_equal(a.out_humidity,b.out_humidity)&&number_equal(a.wind,b.wind)&&number_equal(a.visibility,b.visibility)&&number_equal(a.outside,b.outside)&&number_equal(a.co2,b.co2);
 }
-inline bool context_view(){return screen=="home"||screen=="weather"||screen=="alert"||screen=="mesh"||screen=="mijia"||screen=="mesh_diag";}
+inline bool context_view(){return screen=="home"||screen=="weather"||screen=="alert"||screen=="mesh"||screen=="mijia"||screen=="mesh_diag"||screen=="notice";}
 inline void context(string payload){
  if(!payload.empty()&&payload.back()=='!')payload.pop_back();if(payload.size()>8192)return;
  esphome::json::parse_json(payload,[](JsonObject r){
@@ -976,7 +995,7 @@ inline void context(string payload){
   if(r["outside"].is<float>())environment.outside=r["outside"].as<float>();else environment.outside=NAN;
   if(r["co2"].is<float>())environment.co2=r["co2"].as<float>();else if(r.containsKey("co2"))environment.co2=NAN;
   environment.wstate=r["wstate"]|"";environment.wtitle=r["title"]|"";environment.wtext=r["text"]|"";environment.wguide=r["instruction"]|"";environment.wsender=r["sender"]|"";environment.wissued=r["issued"]|"";environment.wcolor=r["color"]|"";environment.wtype=r["type"]|"";
-  environment.mesh_state=r["mesh_state"]|"";environment.mesh_devices=r["mesh_devices"]|-1;environment.mesh_sessions=r["mesh_sessions"]|-1;warning_available=!environment.wstate.empty()&&environment.wstate!="unavailable"&&environment.wstate!="unknown";if((!context_equal(prior,environment)||prior_warning!=warning_available)&&context_view())dirty=true;return true;
+  environment.mesh_state=r["mesh_state"]|"";environment.mesh_devices=r["mesh_devices"]|-1;environment.mesh_sessions=r["mesh_sessions"]|-1;environment.notice_tts=r["notice_tts"].is<bool>()?(r["notice_tts"].as<bool>()?1:0):-1;warning_available=!environment.wstate.empty()&&environment.wstate!="unavailable"&&environment.wstate!="unknown";if((!context_equal(prior,environment)||prior_warning!=warning_available)&&context_view())dirty=true;return true;
  });
 }
 inline void tick(bool conn,bool wlan,float inside,float humidity,float co2,const string&addr,const string&name,const string&host,int year,int month,int day,int weekday,int hour,int minute){
@@ -993,6 +1012,7 @@ inline void tick(bool conn,bool wlan,float inside,float humidity,float co2,const
   if(b.scan!=ble_status.scan||b.active_scan!=ble_status.active_scan||b.active_gatt!=ble_status.active_gatt||b.subscribed!=ble_status.subscribed||b.available!=ble_status.available||screen=="system_status")changed=true;
   ble_status=b;
  }
+ if(notice_read.tick(now)&&screen=="notice")changed=true;
  if(catalog_transfer.expire(now)){pending_catalog.clear();++catalogs_rejected;}
  uint32_t wait_limit=(flight.result==Flight::ACCEPT&&flight.action.rfind("cover.",0)==0)?45000u:10000u;
  if((flight.result==Flight::WAIT||flight.result==Flight::ACCEPT)&&now-flight.since>wait_limit){flight.result=Flight::UNCONFIRMED;flight.done=now;if(catalog_view())changed=true;}

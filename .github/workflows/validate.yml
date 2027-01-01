@@ -24,5 +24,7 @@ jobs:
           /tmp/facet-lunar-test
           c++ -std=c++17 tests/catalog_test.cpp -o /tmp/facet-catalog-test
           /tmp/facet-catalog-test
+          c++ -std=c++17 tests/notice_test.cpp -o /tmp/facet-notice-test
+          /tmp/facet-notice-test
       - name: Build with disposable local credentials
         run: esphome compile facet-panel.yaml
