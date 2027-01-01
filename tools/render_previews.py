@@ -53,11 +53,10 @@ def render(name):
         text(22,162,'2027年06月15日 · 周二',18,MUTED)
         text(22,195,'农历五月十一',18,DIM)
         icon('alert',27,234,28,HOT);text(63,230,'黄色预警',23,HOT)
-        icon('bell',429,5,34,BLUE);d.rectangle((465,4,471,10),fill=BLUE)
-        icon('partly',250,48,52,HOT)
-        text(460,48,'26°C',55,WHITE,True,'rt')
-        icon('up',322,111,22,HOT);text(348,110,'29°',24,HOT,True)
-        icon('down',398,111,22,BLUE);text(424,110,'20°',24,BLUE,True)
+        icon('partly',250,30,58,HOT)
+        text(460,29,'26°C',55,WHITE,True,'rt')
+        icon('up',322,97,22,HOT);text(348,96,'29°',24,HOT,True)
+        icon('down',398,97,22,BLUE);text(424,96,'20°',24,BLUE,True)
         d.line((248,145,462,145),fill='#202b3b')
         text(250,162,'室内',18,MUTED)
         for x,k,v,u in [(239,'thermo','23.5','°C'),(317,'drop','48','%'),(395,'air','612','ppm')]:
@@ -66,6 +65,7 @@ def render(name):
             text(x+36,267,u,18,DIM,True,'mt')
     elif name=='family':
         head('家庭',back=False)
+        icon('bell',429,9,34,BLUE);d.rectangle((465,8,471,14),fill=BLUE)
         tile(12,60,223,78,'rooms','房间')
         tile(245,60,223,78,'switch','快捷开关')
         tile(12,145,223,78,'scene','场景')

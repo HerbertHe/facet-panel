@@ -16,9 +16,9 @@ L=lambda s:Tag(s,'!lambda')
 def load(s):return yaml.load(s,Loader=Loader)
 old=load(P.joinpath('reference-v016.yaml').read_text())
 new={k:old[k] for k in ['substitutions','esphome','esp32','psram','logger','api','ota','wifi','captive_portal','improv_serial','mdns','esp32_ble_tracker','bluetooth_proxy','external_components','display','i2c','touchscreen','output','light','switch','sensor','text_sensor','time','button','i2s_audio','speaker','media_player']}
-new['esphome']['project']['version']='0.2.0-beta.4'
+new['esphome']['project']['version']='0.2.0-beta.5'
 new['substitutions']['home3d_url']='http://homeassistant.local:8099/'
-new['esphome']['includes']=['facet_discovery.h','facet_lunar.h','facet_network.h','facet_catalog.h','facet_feedback.h','facet_notice.h','facet_ui.h','facet_compact_font_reader.h','facet_compact_font_target.h','facet_compact_font_data.h','facet_compact_font.h']
+new['esphome']['includes']=['facet_discovery.h','facet_lunar.h','facet_network.h','facet_catalog.h','facet_feedback.h','facet_notice.h','facet_indoor.h','facet_ui.h','facet_compact_font_reader.h','facet_compact_font_target.h','facet_compact_font_data.h','facet_compact_font.h']
 new['touchscreen'].pop('on_touch',None)
 for o in new['light']+new['switch']:o.pop('on_state',None)
 new['sensor'].append({'platform':'homeassistant','id':'room_co2','internal':True})
@@ -143,8 +143,8 @@ facet_ui::init(id(home_page)->obj,facet_body,id(font_small).get_lv_font(),facet_
 facet_ui::backlight_fn(true,facet_ui::settings.bright);
 if(id(weather_target).has_entity_id()){
  auto *server=esphome::api::global_api_server;
- server->subscribe_home_assistant_state(id(weather_target).entity_id().c_str(),"temperature",[](esphome::StringRef v){auto f=parse_number<float>(v.c_str());if(f.has_value()&&!facet_ui::number_equal(facet_ui::environment.outside,*f)){facet_ui::environment.outside=*f;if(facet_ui::context_view())facet_ui::dirty=true;}});
- server->subscribe_home_assistant_state(id(weather_target).entity_id().c_str(),nullptr,[](esphome::StringRef v){if(facet_ui::environment.condition!=v.str()){facet_ui::environment.condition=v.str();if(facet_ui::context_view())facet_ui::dirty=true;}});
+ server->subscribe_home_assistant_state(id(weather_target).entity_id().c_str(),"temperature",[](esphome::StringRef v){auto f=parse_number<float>(v.c_str());if(!facet_ui::context_weather_owned&&f.has_value()&&!facet_ui::number_equal(facet_ui::environment.outside,*f)){facet_ui::environment.outside=*f;if(facet_ui::context_view())facet_ui::dirty=true;}});
+ server->subscribe_home_assistant_state(id(weather_target).entity_id().c_str(),nullptr,[](esphome::StringRef v){if(!facet_ui::context_weather_owned&&facet_ui::environment.condition!=v.str()){facet_ui::environment.condition=v.str();if(facet_ui::context_view())facet_ui::dirty=true;}});
 }
 facet_discovery::start();
 '''

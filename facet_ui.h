@@ -21,6 +21,7 @@
 #include "facet_catalog.h"
 #include "facet_feedback.h"
 #include "facet_notice.h"
+#include "facet_indoor.h"
 #include "facet_lunar.h"
 #include "facet_network.h"
 #include "esphome/components/bluetooth_proxy/bluetooth_proxy.h"
@@ -42,7 +43,7 @@ struct Device {
  bool favorite=false;
 };
 struct Area {string id,name;vector<Device> devices;};
-struct Home {string weather_id,pressure_unit,wind_unit,visibility_unit,temp_unit,city,condition,lunar,wtitle,wtext,wguide,wsender,wissued,wcolor,wtype,wstate,mesh_state;int mesh_devices=-1,mesh_sessions=-1,notice_tts=-1;float outside=NAN,inside=NAN,humidity=NAN,co2=NAN,high=NAN,low=NAN,pressure=NAN,out_humidity=NAN,wind=NAN,visibility=NAN;};
+struct Home {string weather_id,pressure_unit,wind_unit,visibility_unit,temp_unit,city,condition,lunar,wtitle,wtext,wguide,wsender,wissued,wcolor,wtype,wstate,mesh_state;int mesh_devices=-1,mesh_sessions=-1,notice_tts=-1;facet_indoor::Metric inside,humidity,co2;float outside=NAN,high=NAN,low=NAN,pressure=NAN,out_humidity=NAN,wind=NAN,visibility=NAN;};
 struct Box {int x,y,w,h;lv_obj_t *view;Callback click,hold;std::function<void(int)> drag;bool contains(int px,int py)const{return px>=x&&py>=y&&px<x+w&&py<y+h;}};
 struct LocalSettings { uint8_t volume=35, sound=1, sleep=60, bright=70, notice_volume=45, sleep_code=1; uint32_t version=0xF017A001; };
 inline LocalSettings settings;
@@ -61,6 +62,7 @@ inline uint64_t render_total_us=0,pending_touch_us=0,touch_tree_total_us=0;
 inline uint32_t touch_tree_count=0,touch_tree_max_us=0;
 inline string area_id,chosen,return_view="rooms",screen="home",confirm_title,notice,command_view,refresh_key;
 inline Home environment;
+inline bool context_weather_owned=false;
 struct ForecastRow {string date,time,condition;int weekday=-1,day=-1;float temperature=NAN,low=NAN,pop=NAN;};
 struct ForecastCache {vector<ForecastRow> rows; uint32_t loaded=0,started=0,seq=0; bool pending=false,error=false;};
 inline ForecastCache forecasts[3];
@@ -437,16 +439,14 @@ inline void render_home(){
  label(content,date_text,22,162,216,31,small,MUTED);
  if(!lunar_text.empty())label(content,lunar_text,22,195,215,29,small,DIM);
  if(warn){const auto&r=facet_notice::HOME_WARNING;auto*line=obj(content,r.x,r.y,r.w,r.h,BG,true);icon(line,"alert",15,8,28,warning_color());label(line,warning_level()+"预警",51,4,153,34,body,warning_color());add_box(r.x,r.y,r.w,r.h,line,[]{go("alert");});}
- // One bell in the reserved upper-right corner; no extra text or menu tile.
- {const auto&r=facet_notice::HOME_NOTICE;auto*button=obj(content,r.x,r.y,r.w,r.h,BG,true);icon(button,"bell",13,5,34,notice_received?BLUE:MUTED);if(notice_received)obj(button,49,4,7,7,BLUE);add_box(r.x,r.y,r.w,r.h,button,[]{open_notices();});}
  render_weather_summary(250,460,facet_notice::HOME_WEATHER_Y,facet_notice::HOME_WEATHER_ICON);
  weather_range(318,460,facet_notice::HOME_RANGE_Y);
  {const auto&r=facet_notice::HOME_WEATHER;add_box(r.x,r.y,r.w,r.h,nullptr,[]{open_weather();});}
  obj(content,248,145,214,1,0x202b3b);
  label(content,connected?"室内":"室内 · HA 离线",250,162,214,28,small,MUTED);
- home_center_metric("thermo",environment.inside,1,"°C",239,73,207);
- home_center_metric("drop",environment.humidity,0,"%",317,73,207);
- home_center_metric("air",environment.co2,0,"ppm",395,73,207);
+ home_center_metric("thermo",environment.inside.value,1,"°C",239,73,207);
+ home_center_metric("drop",environment.humidity.value,0,"%",317,73,207);
+ home_center_metric("air",environment.co2.value,0,"ppm",395,73,207);
 
 }
 inline void scroll_forecast(int value){
@@ -674,7 +674,10 @@ inline void render(){
  if(screen=="home"){render_home();return;}
  if(screen=="weather"){render_weather();return;}
  if(screen=="net_diag"){render_network();return;}
- if(screen=="hub"){head("家庭","",false);tile(12,60,223,78,"rooms","房间","",TILE,[]{go("rooms");});tile(245,60,223,78,"switch","快捷开关","",TILE,[]{go("quick");});tile(12,145,223,78,"scene","场景","",TILE,[]{go("scenes");});tile(245,145,223,78,"home","3D 家庭","",TILE,[]{go("home3d");});const auto&s=facet_notice::HUB_SETTINGS;
+ if(screen=="hub"){head("家庭","",false);
+  // Single notification bell in the family header, outside title and all tiles.
+  {const auto&r=facet_notice::HUB_NOTICE;auto*button=obj(content,r.x,r.y,r.w,r.h,BG,true);icon(button,"bell",13,7,34,notice_received?BLUE:MUTED);if(notice_received)obj(button,49,6,7,7,BLUE);add_box(r.x,r.y,r.w,r.h,button,[]{open_notices();});}
+  tile(12,60,223,78,"rooms","房间","",TILE,[]{go("rooms");});tile(245,60,223,78,"switch","快捷开关","",TILE,[]{go("quick");});tile(12,145,223,78,"scene","场景","",TILE,[]{go("scenes");});tile(245,145,223,78,"home","3D 家庭","",TILE,[]{go("home3d");});const auto&s=facet_notice::HUB_SETTINGS;
  tile(s.x,s.y,s.w,s.h,"settings","设置","",TILE,[]{go("settings");});}
  else if(screen=="home3d"){
   head("3D 家庭");
@@ -792,7 +795,7 @@ inline void render(){
   tile(245,190,223,120,"ha","Native API",connected?"已连接":"未连接",connected?ON:TILE);
  }
  else if(screen=="system_info"){head("设备信息");tile(12,60,456,120,"info","JC3248W535","480 × 320",TILE);tile(12,190,456,120,"server","ESP32-S3","BLE / Wi-Fi",TILE);}
- else if(screen=="firmware"){head("固件信息");tile(12,60,456,248,"download","FACET 0.2.0-beta.4","ESPHome OTA",TILE);}
+ else if(screen=="firmware"){head("固件信息");tile(12,60,456,248,"download","FACET 0.2.0-beta.5","ESPHome OTA",TILE);}
  else if(screen=="alert"){
   head("天气预警");
   const uint32_t c=warning_color(), bg=c==0xff938b?RED:c==0xffab66?0x673314:c==0xffd36b?0x57400f:0x123b68;
@@ -977,13 +980,14 @@ inline void finish(const string&t){finish_catalog(t,1);}
 inline void finish_v2(const string&t){finish_catalog(t,2);}
 inline bool context_equal(const Home&a,const Home&b){
  return std::tie(a.weather_id,a.pressure_unit,a.wind_unit,a.visibility_unit,a.city,a.condition,a.wtitle,a.wtext,a.wguide,a.wsender,a.wissued,a.wcolor,a.wtype,a.wstate,a.mesh_state,a.mesh_devices,a.mesh_sessions,a.notice_tts)==std::tie(b.weather_id,b.pressure_unit,b.wind_unit,b.visibility_unit,b.city,b.condition,b.wtitle,b.wtext,b.wguide,b.wsender,b.wissued,b.wcolor,b.wtype,b.wstate,b.mesh_state,b.mesh_devices,b.mesh_sessions,b.notice_tts)&&
- number_equal(a.high,b.high)&&number_equal(a.low,b.low)&&number_equal(a.pressure,b.pressure)&&number_equal(a.out_humidity,b.out_humidity)&&number_equal(a.wind,b.wind)&&number_equal(a.visibility,b.visibility)&&number_equal(a.outside,b.outside)&&number_equal(a.co2,b.co2);
+ number_equal(a.high,b.high)&&number_equal(a.low,b.low)&&number_equal(a.pressure,b.pressure)&&number_equal(a.out_humidity,b.out_humidity)&&number_equal(a.wind,b.wind)&&number_equal(a.visibility,b.visibility)&&number_equal(a.outside,b.outside)&&number_equal(a.inside.value,b.inside.value)&&number_equal(a.humidity.value,b.humidity.value)&&number_equal(a.co2.value,b.co2.value);
 }
 inline bool context_view(){return screen=="home"||screen=="weather"||screen=="alert"||screen=="mesh"||screen=="mijia"||screen=="mesh_diag"||screen=="notice";}
 inline void context(string payload){
  if(!payload.empty()&&payload.back()=='!')payload.pop_back();if(payload.size()>8192)return;
  esphome::json::parse_json(payload,[](JsonObject r){
   Home prior=environment;bool prior_warning=warning_available;
+  context_weather_owned=r.containsKey("weather_id")&&r.containsKey("outside")&&r.containsKey("condition");
   string weather_id=r["weather_id"]|"";
   if(weather_id!=environment.weather_id){environment.weather_id=weather_id;for(auto &c:forecasts)c=ForecastCache{};}
   auto val=[&](const char*k){return r[k].is<float>()?r[k].as<float>():NAN;};
@@ -991,15 +995,19 @@ inline void context(string payload){
   environment.pressure_unit=r["pressure_unit"]|"";environment.wind_unit=r["wind_speed_unit"]|"";environment.visibility_unit=r["visibility_unit"]|"";
   environment.city=r["city"]|"";environment.condition=r["condition"]|"";
   if(r["outside"].is<float>())environment.outside=r["outside"].as<float>();else environment.outside=NAN;
-  if(r["co2"].is<float>())environment.co2=r["co2"].as<float>();else if(r.containsKey("co2"))environment.co2=NAN;
+  environment.inside.context(r.containsKey("inside"),val("inside"));
+  environment.humidity.context(r.containsKey("humidity"),val("humidity"));
+  environment.co2.context(r.containsKey("co2"),val("co2"));
   environment.wstate=r["wstate"]|"";environment.wtitle=r["title"]|"";environment.wtext=r["text"]|"";environment.wguide=r["instruction"]|"";environment.wsender=r["sender"]|"";environment.wissued=r["issued"]|"";environment.wcolor=r["color"]|"";environment.wtype=r["type"]|"";
   environment.mesh_state=r["mesh_state"]|"";environment.mesh_devices=r["mesh_devices"]|-1;environment.mesh_sessions=r["mesh_sessions"]|-1;environment.notice_tts=r["notice_tts"].is<bool>()?(r["notice_tts"].as<bool>()?1:0):-1;warning_available=!environment.wstate.empty()&&environment.wstate!="unavailable"&&environment.wstate!="unknown";if((!context_equal(prior,environment)||prior_warning!=warning_available)&&context_view())dirty=true;return true;
  });
 }
 inline void tick(bool conn,bool wlan,float inside,float humidity,float co2,const string&addr,const string&name,const string&host,int year,int month,int day,int weekday,int hour,int minute){
- bool changed=conn!=connected||wlan!=wifi||addr!=ip||name!=disco_name||host!=disco_host;if(!conn)warning_available=false;connected=conn;wifi=wlan;ip=addr;disco_name=name;disco_host=host;
- auto setnum=[&](float&dst,float v){if(std::isfinite(dst)!=std::isfinite(v)||(std::isfinite(v)&&std::abs(dst-v)>.05f)){dst=v;if(screen=="home")changed=true;}};
- setnum(environment.inside,inside);setnum(environment.humidity,humidity);if(std::isfinite(co2))setnum(environment.co2,co2);
+ bool changed=conn!=connected||wlan!=wifi||addr!=ip||name!=disco_name||host!=disco_host;
+ if(!conn){warning_available=false;if(connected){environment.inside.unavailable();environment.humidity.unavailable();environment.co2.unavailable();if(context_weather_owned){environment.outside=NAN;environment.condition.clear();}}}
+ connected=conn;wifi=wlan;ip=addr;disco_name=name;disco_host=host;
+ bool indoor_changed=environment.inside.local(conn?inside:NAN);indoor_changed=environment.humidity.local(conn?humidity:NAN)||indoor_changed;indoor_changed=environment.co2.local(conn?co2:NAN)||indoor_changed;
+ if(indoor_changed&&screen=="home")changed=true;
  if(year>=2020){char b[32];snprintf(b,sizeof(b),"%02d:%02d",hour,minute);string t=b;if(clock_text!=t){clock_text=t;if(screen=="home"){if(home_clock&&!dirty&&!pressed&&screen_awake&&lv_screen_active()==root)lv_label_set_text(home_clock,clock_text.c_str());else changed=true;}}
   static const char*days[]={"","周日","周一","周二","周三","周四","周五","周六"};snprintf(b,sizeof(b),"%04d年%02d月%02d日",year,month,day);string date=string(b)+" · "+days[std::clamp(weekday,1,7)];
   if(date!=date_text){date_text=date;lunar_text=facet_lunar::get(year,month,day);if(screen=="home")changed=true;}}

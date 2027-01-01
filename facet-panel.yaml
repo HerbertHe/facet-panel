@@ -9,7 +9,7 @@ esphome:
   name_add_mac_suffix: true
   project:
     name: facethome.facet-panel
-    version: 0.2.0-beta.4
+    version: 0.2.0-beta.5
   min_version: 2026.11.2
   includes:
   - facet_discovery.h
@@ -18,6 +18,7 @@ esphome:
   - facet_catalog.h
   - facet_feedback.h
   - facet_notice.h
+  - facet_indoor.h
   - facet_ui.h
   - facet_compact_font_reader.h
   - facet_compact_font_target.h
@@ -368,8 +369,8 @@ esphome:
         facet_ui::backlight_fn(true,facet_ui::settings.bright);
         if(id(weather_target).has_entity_id()){
          auto *server=esphome::api::global_api_server;
-         server->subscribe_home_assistant_state(id(weather_target).entity_id().c_str(),"temperature",[](esphome::StringRef v){auto f=parse_number<float>(v.c_str());if(f.has_value()&&!facet_ui::number_equal(facet_ui::environment.outside,*f)){facet_ui::environment.outside=*f;if(facet_ui::context_view())facet_ui::dirty=true;}});
-         server->subscribe_home_assistant_state(id(weather_target).entity_id().c_str(),nullptr,[](esphome::StringRef v){if(facet_ui::environment.condition!=v.str()){facet_ui::environment.condition=v.str();if(facet_ui::context_view())facet_ui::dirty=true;}});
+         server->subscribe_home_assistant_state(id(weather_target).entity_id().c_str(),"temperature",[](esphome::StringRef v){auto f=parse_number<float>(v.c_str());if(!facet_ui::context_weather_owned&&f.has_value()&&!facet_ui::number_equal(facet_ui::environment.outside,*f)){facet_ui::environment.outside=*f;if(facet_ui::context_view())facet_ui::dirty=true;}});
+         server->subscribe_home_assistant_state(id(weather_target).entity_id().c_str(),nullptr,[](esphome::StringRef v){if(!facet_ui::context_weather_owned&&facet_ui::environment.condition!=v.str()){facet_ui::environment.condition=v.str();if(facet_ui::context_view())facet_ui::dirty=true;}});
         }
         facet_discovery::start();
     - delay: 1s
